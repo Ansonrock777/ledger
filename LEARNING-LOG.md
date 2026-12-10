@@ -34,6 +34,11 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Intervals · not started · — · M6.1
 - Randomised testing with seeds · not started · — · M0.3, M4.5
 
+## Build tooling
+
+- Maven wrapper (pinned version, SHA-256 check) · explained · 2026-12-10 · M0.1
+- Spring Boot parent and starters (managed versions) · explained · 2026-12-10 · M0.1
+
 ## Docker concepts (section 7A.3)
 
 - Image vs container · not started · — · M0.2

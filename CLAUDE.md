@@ -29,11 +29,12 @@ explain and change every part with AI off. Coach first, coder second.
 - Commit, push and PR creation still only happen when Anson asks in that moment.
 - Exception: the very first bootstrap commit (S0) was pushed to `main` to create the base branch.
 
-## Commands (planned; make exact at M0.1 / M8.1)
-- Format check: ./mvnw spotless:check   (fix: ./mvnw spotless:apply)
-- All backend checks: ./mvnw verify
-- DB: docker compose up -d | scripts/db-psql.ps1
-- Run API: docker compose up -d; ./mvnw spring-boot:run
+## Commands (backend: run from ledger-api/, Windows: .\mvnw.cmd)
+- Format check: .\mvnw.cmd spotless:check   (fix: .\mvnw.cmd spotless:apply)
+- All backend checks: .\mvnw.cmd verify
+- Run API: .\mvnw.cmd spring-boot:run   (health: http://localhost:8080/actuator/health)
+- DB (from M0.2): docker compose up -d | scripts/db-psql.ps1
+- If Claude's shell still shows Java 24: set JAVA_HOME to the Temurin 25 folder first.
 - Frontend (review-ui/): npm run lint | npm run typecheck | npm run build | npx playwright test
 
 ## Hard rules
@@ -64,3 +65,5 @@ explain and change every part with AI off. Coach first, coder second.
 - All changes to main via reviewed PRs (D-010).
 
 ## Lessons (add a line whenever Anson corrects the same thing twice)
+- Stage files by name, never `git add -A` (it swept in stray AGENTS.md and .codex/ in M0.1).
+- Write files as UTF-8 without BOM; PowerShell 5.1 Get-Content/Set-Content garble non-ASCII.

@@ -33,9 +33,9 @@
         "/actuator/health returns UP (database excluded until M0.2 if needed)"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": "Requires JDK 25 installed (machine had Java 24 at S0)."
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-10. Pins in D-012; one Maven project in ledger-api (D-013). Explain-back pending."
     },
     {
       "id": "M0.2",

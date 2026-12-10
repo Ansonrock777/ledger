@@ -56,3 +56,23 @@ Rejected: committing straight to main (BUILD-PROMPT 2.3 step 13 implied it).  AD
 Decision: deny Read/Edit of `.env`, `.env.local`, `.env.*.local`, `.env.development`, `.env.production`, `.env.test` (any folder); ask for `git commit`, `git push`, `gh pr merge`, `docker compose down -v` (Bash tool); PreToolUse hook on Edit|Write runs `scripts/hooks/block-applied-migration.ps1`.
 Why: deny rules override allow rules, so a blanket `.env.*` deny could not exempt `.env.example`; listing the real variants keeps `.env.example` editable. Hook tested in S0: untracked file exit 0, tracked migration exit 2, other file exit 0.
 Rejected: blanket `.env.*` deny; a Stop hook running the full test suite (too slow).  ADR: none.  Decided by: Claude, approved by Anson.
+
+## D-012 (2026-12-10, task M0.1) Version pins
+Decision: JDK Temurin 25.0.5.1 LTS; Spring Boot 4.2.0 (parent manages Spring 7, JUnit, Testcontainers, Flyway, Jackson 3); Maven 3.9.16 via wrapper 3.3.4 (only-script, SHA-256 pinned in maven-wrapper.properties); Spotless Maven plugin 3.12.0 with palantir-java-format 2.103.0; springdoc-openapi 3.2.1 and ArchUnit 1.5.1 (added when used).
+Why: latest GA per repo1.maven.org maven-metadata.xml on 2026-12-10 (the search.maven.org index was stale). Maven 4.0 skipped: still release candidate.
+Rejected: Boot 4.1.x (4.2.0 is GA); Maven 4.0.0-rc-7.  ADR: none.  Decided by: Claude, approved by Anson.
+
+## D-013 (2026-12-10, task M0.1) One Maven project inside ledger-api/, no root pom
+Decision: `ledger-api/` is a standalone Maven project with its own wrapper. Commands run from `ledger-api/` (`.\mvnw.cmd verify`). Overrides BUILD-PROMPT Appendix A's `./mvnw -pl ledger-api` example.
+Why: only one Java module exists; a parent pom adds config with no gain. `review-ui/` uses npm, not Maven.
+Rejected: root aggregator pom.  ADR: none.  Decided by: Claude, approved by Anson.
+
+## D-014 (2026-12-10, task M0.1) DB and security starters deferred to M0.2/M0.3/M4.1
+Decision: M0.1 pom has only webmvc, actuator and webmvc-test. JDBC, Flyway, Postgres driver arrive in M0.2/M0.3; Spring Security in M4.1.
+Why: with no database running, the JDBC starter fails startup; adding it later avoids a temporary "exclude DB from health" workaround.
+Rejected: add all starters now and exclude DB health.  ADR: none.  Decided by: Claude, approved by Anson.
+
+## D-015 (2026-12-10, task M0.1) Tomcat start failure from Windows temp path: noted, not worked around
+Decision: no code change. In Claude's session `java -jar` failed with `java.net.SocketException: Invalid argument: connect` (UnixDomainSockets, used by the JDK's NIO pipe on Windows); `-Djdk.net.unixdomain.tmpdir=C:\Temp\jdk-uds` fixed it. If it also happens in Anson's terminal, add that flag via `JAVA_TOOL_OPTIONS` or `.mvn/jvm.config`.
+Why: may be specific to Claude's sandbox; don't add a workaround for a problem not yet seen by the user.
+Rejected: baking the flag in now.  ADR: none.  Decided by: Claude.
