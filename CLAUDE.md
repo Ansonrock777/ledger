@@ -65,3 +65,5 @@ explain and change every part with AI off. Coach first, coder second.
 - All changes to main via reviewed PRs (D-010).
 
 ## Lessons (add a line whenever Anson corrects the same thing twice)
+- Stage files by name, never `git add -A` (it swept in stray AGENTS.md and .codex/ in M0.1).
+- Write files as UTF-8 without BOM; PowerShell 5.1 Get-Content/Set-Content garble non-ASCII.

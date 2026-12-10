@@ -30,3 +30,7 @@ next-env.d.ts
 *.iml
 .DS_Store
 Thumbs.db
+
+# Other AI tools' local copies (not tracked)
+AGENTS.md
+.codex/
