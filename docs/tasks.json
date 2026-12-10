@@ -1,0 +1,633 @@
+{
+  "project": "ledger",
+  "rules": "Claude may change only status, passes and notes. Adding, removing or rewording a task needs Anson's yes and a DECISIONS.md entry.",
+  "tasks": [
+    {
+      "id": "S0",
+      "milestone": "M0",
+      "title": "Bootstrap memory files",
+      "depends_on": [],
+      "concepts": [],
+      "done_when": [
+        "Every file in BUILD-PROMPT section 2.1 exists",
+        "CLAUDE.md approved by Anson",
+        "Tasks seeded in docs/tasks.json",
+        "Decisions D-001+ logged in docs/DECISIONS.md",
+        "No application code"
+      ],
+      "tests": [],
+      "status": "done",
+      "passes": true,
+      "notes": "CLAUDE.md approved 2026-12-10 with PR-only workflow (D-010)."
+    },
+    {
+      "id": "M0.1",
+      "milestone": "M0",
+      "title": "Backend skeleton and version pins",
+      "depends_on": ["S0"],
+      "concepts": [],
+      "done_when": [
+        "Maven wrapper, Spring Boot app that starts, Spotless, .env.example, README stub, actuator health",
+        "All versions checked against official sources, pinned and logged in DECISIONS.md",
+        "./mvnw verify passes",
+        "/actuator/health returns UP (database excluded until M0.2 if needed)"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": "Requires JDK 25 installed (machine had Java 24 at S0)."
+    },
+    {
+      "id": "M0.2",
+      "milestone": "M0",
+      "title": "Postgres in Docker",
+      "depends_on": ["M0.1"],
+      "concepts": ["image vs container", "volumes", "port mapping", "env vars and .env", "healthcheck and startup order", "compose networking", "init scripts run once", "same image tag everywhere"],
+      "done_when": [
+        "docker-compose.yml with pinned postgres major, named volume, healthcheck, port 5433, env from .env",
+        "Two roles ledger_owner and ledger_app",
+        "scripts/db-up.ps1, db-down.ps1, db-reset.ps1 (asks confirmation), db-psql.ps1",
+        "Every 7A.2 command run together with Anson; data survives down/up",
+        "BUILD-PROMPT 7A.5 holds except API image and Swagger",
+        "Explain-back 7A.4 done"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M0.3",
+      "milestone": "M0",
+      "title": "Flyway, Testcontainers, ArchUnit",
+      "depends_on": ["M0.2"],
+      "concepts": ["Testcontainers", "randomised testing with seeds"],
+      "done_when": [
+        "Flyway wired: owner role for migrations, app role for runtime",
+        "V1__baseline migration",
+        "Testcontainers hello test with @ServiceConnection and the same image tag as Compose",
+        "Property-test helper with its own self-test",
+        "ArchUnit engine-purity rule",
+        "./mvnw verify boots a throwaway Postgres, migrates it, and passes"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M0.4",
+      "milestone": "M0",
+      "title": "CI and project settings",
+      "depends_on": ["M0.3"],
+      "concepts": [],
+      "done_when": [
+        ".github/workflows/ci.yml with backend format check and ./mvnw verify",
+        "gitleaks secrets scan",
+        ".claude/settings.json and migration hook if approved in S0",
+        "CI green on GitHub (Anson pushes) or workflow dry-read noted in PROGRESS.md"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M1.1",
+      "milestone": "M1",
+      "title": "Users and accounts",
+      "depends_on": ["M0.4"],
+      "concepts": ["integer minor units (paise)"],
+      "done_when": [
+        "users and accounts tables, CHECK on balance, single OUTSIDE partial unique index",
+        "Seed users (dev profile, passwords from environment) and OUTSIDE account",
+        "Paise vs double demonstration test",
+        "Tests prove a second OUTSIDE row and a negative USER balance are refused",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M1.2",
+      "milestone": "M1",
+      "title": "Transfers, entries and immutability",
+      "depends_on": ["M1.1"],
+      "concepts": ["append-only history", "defence in depth"],
+      "done_when": [
+        "transfers and entries tables with constraints from BUILD-PROMPT 5.3",
+        "Immutability triggers (row and TRUNCATE) on transfers, entries, statement_lines",
+        "App-role grants without UPDATE/DELETE/TRUNCATE",
+        "T5 passes",
+        "./mvnw verify green"
+      ],
+      "tests": ["T5_handEditOfEntryIsRefused"],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M1.3",
+      "milestone": "M1",
+      "title": "Zero-sum deferred trigger",
+      "depends_on": ["M1.2"],
+      "concepts": ["double-entry and zero-sum invariant", "deferred constraint trigger", "now() vs clock_timestamp()"],
+      "done_when": [
+        "Deferred constraint trigger checks SUM(amount) = 0 and at least 2 entries per transfer",
+        "T6 passes",
+        "Explain-back: why deferred? what does it protect if Java has a bug?",
+        "./mvnw verify green"
+      ],
+      "tests": ["T6_unbalancedEntriesFailAtCommit"],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M2.1",
+      "milestone": "M2",
+      "title": "Transfer path, single-threaded",
+      "depends_on": ["M1.3"],
+      "concepts": ["database transactions"],
+      "done_when": [
+        "Steps 1-11 of BUILD-PROMPT 6.1 without the idempotency branch",
+        "Validation and ProblemDetail errors with no internal detail",
+        "Unknown JSON fields rejected",
+        "Tests: happy path, validation, no stack trace in errors, unknown field rejected, SQL-looking memo stored as text",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M2.2",
+      "milestone": "M2",
+      "title": "Idempotency and request hash",
+      "depends_on": ["M2.1"],
+      "concepts": ["idempotency keys", "request hashing", "HashMap vs database"],
+      "done_when": [
+        "Idempotency-Key header required",
+        "Canonical SHA-256 request hash",
+        "Replay returns stored result with Idempotent-Replayed: true",
+        "409 on same key with different request",
+        "Savepoint vs ON CONFLICT choice logged",
+        "T1 (sequential) and 409 test pass",
+        "Explain-back: crash before commit, crash after commit before reply",
+        "./mvnw verify green"
+      ],
+      "tests": ["T1_sameRequestTenTimesMovesMoneyOnce"],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.1",
+      "milestone": "M3",
+      "title": "Lost update, red then green",
+      "depends_on": ["M2.2"],
+      "concepts": ["row locks", "lost update", "isolation levels", "concurrency testing"],
+      "done_when": [
+        "Naive version written and T2 shown failing (output kept in PROGRESS.md)",
+        "SELECT ... FOR UPDATE version makes T2 pass",
+        "./mvnw verify green"
+      ],
+      "tests": ["T2_hundredConcurrentTransfersFiftySucceed"],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.2",
+      "milestone": "M3",
+      "title": "Deadlock, red then green",
+      "depends_on": ["M3.1"],
+      "concepts": ["deadlocks and lock ordering"],
+      "done_when": [
+        "Argument-order locking shown producing 40P01 (output kept)",
+        "Sorted locking makes T3 pass",
+        "T1 concurrent variant passes",
+        "Explain-back: deadlock drawn as text and how sorting breaks the cycle",
+        "./mvnw verify green"
+      ],
+      "tests": ["T3_opposingAndCyclicTransfersNeverDeadlock", "T1_sameRequestTenTimesConcurrentlyMovesMoneyOnce"],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M3.3",
+      "milestone": "M3",
+      "title": "Locking ADR",
+      "depends_on": ["M3.2"],
+      "concepts": ["pessimistic vs optimistic locking", "SERIALIZABLE"],
+      "done_when": [
+        "docs/adr/0001 pessimistic vs optimistic vs SERIALIZABLE written",
+        "Anson has read it and can defend the choice in 2 minutes"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.1",
+      "milestone": "M4",
+      "title": "Login and authorisation",
+      "depends_on": ["M3.3"],
+      "concepts": ["authentication vs authorisation", "BOLA/IDOR"],
+      "done_when": [
+        "Spring Security HTTP Basic, BCrypt, two roles",
+        "Ownership checks on every account endpoint",
+        "GET /me",
+        "Logs never print the Authorization header",
+        "Tests: USER on STAFF endpoint 403, USER on another's account 403, 401 without credentials",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.2",
+      "milestone": "M4",
+      "title": "Deposits, withdrawals, audit log",
+      "depends_on": ["M4.1"],
+      "concepts": ["audit trail"],
+      "done_when": [
+        "Deposits and withdrawals through OUTSIDE, staff only, bank_reference required",
+        "audit_log row in the same transaction",
+        "Tests: deposit and withdrawal flows, audit row written and rolled back with a failed action",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.3",
+      "milestone": "M4",
+      "title": "Reversal",
+      "depends_on": ["M4.2"],
+      "concepts": ["reversals vs edits"],
+      "done_when": [
+        "Staff only, TRANSFER kind only, once only, funds check",
+        "409 on second attempt",
+        "Reversal tests pass",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.4",
+      "milestone": "M4",
+      "title": "History and as-of balance",
+      "depends_on": ["M4.3"],
+      "concepts": ["B-tree indexes", "binary search", "sorted maps (TreeMap.floorEntry)"],
+      "done_when": [
+        "Keyset paging, page size capped at 100",
+        "As-of balance with Kolkata end-of-day rule",
+        "EXPLAIN (ANALYZE, BUFFERS) captured for README",
+        "Java binary search and TreeMap.floorEntry model",
+        "Tests: as-of cases incl. same-instant entries, page cap, binary search = linear scan = SQL property",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.5",
+      "milestone": "M4",
+      "title": "Integrity job and random-operation test",
+      "depends_on": ["M4.4"],
+      "concepts": ["cached vs derived balance", "property-based testing with seeds", "observability basics"],
+      "done_when": [
+        "BalanceIntegrityJob and GET /admin/integrity",
+        "Metrics counters transfers_posted, idempotent_replays, breaks_open",
+        "T7 passes (sequential random run and one concurrent run)",
+        "./mvnw verify green"
+      ],
+      "tests": ["T7_randomOperationsKeepBalancesConsistent"],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M4.6",
+      "milestone": "M4",
+      "title": "Crash test",
+      "depends_on": ["M4.5"],
+      "concepts": ["process-kill testing", "durability"],
+      "done_when": [
+        "fault-test profile hook, never active otherwise",
+        "Separate-process jar run",
+        "T4 both variants pass (halt before commit; halt after commit before reply then retry)",
+        "./mvnw verify green"
+      ],
+      "tests": ["T4_crashMidTransferLeavesNoHalfTransfer"],
+      "status": "todo",
+      "passes": false,
+      "notes": "Checkpoint: A past 40 hours by 31 Jan. W8 is a buffer week."
+    },
+    {
+      "id": "M5.1",
+      "milestone": "M5",
+      "title": "Statement upload",
+      "depends_on": ["M4.6"],
+      "concepts": ["trusting no input"],
+      "done_when": [
+        "Multipart CSV, size limit, encoding and number checks",
+        "Malformed rows rejected with line numbers",
+        "file_sha256 and bank_line_id unique guards",
+        "Tests: good file, malformed rows, same file twice rejected, oversized file rejected",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M5.2",
+      "milestone": "M5",
+      "title": "Engine skeleton and EXACT",
+      "depends_on": ["M5.1"],
+      "concepts": ["hash map / set", "idempotent re-run", "Big-O"],
+      "done_when": [
+        "Pure engine package",
+        "Reference normalization tested alone",
+        "EXACT step, persistence of matches, run record, safe re-run",
+        "Tests: exact-matching unit tests, re-run creates no duplicates",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M6.1",
+      "milestone": "M6",
+      "title": "AMOUNT_DATE",
+      "depends_on": ["M5.2"],
+      "concepts": ["sorting", "two pointers", "intervals"],
+      "done_when": [
+        "Sort + two pointers matching with date window",
+        "Several candidates left unmatched (do not guess)",
+        "Tests: shifted-date case, two-candidate case left unmatched",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M6.2",
+      "milestone": "M6",
+      "title": "Edit distance",
+      "depends_on": ["M6.1"],
+      "concepts": ["2D dynamic programming", "1D dynamic programming (rolling row)"],
+      "done_when": [
+        "2D table version, hand trace, then rolling-row version",
+        "Unit cases incl. INV-1032 vs INV-1023 = 2",
+        "Edit-distance property tests pass",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M6.3",
+      "milestone": "M6",
+      "title": "FUZZY_REF",
+      "depends_on": ["M6.2"],
+      "concepts": ["Big-O of all-pairs vs bucketing"],
+      "done_when": [
+        "Amount buckets, suggestions only",
+        "Tests: typo becomes a suggestion, INV-1023 vs INV-1024 decoy not matched",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M7.1",
+      "milestone": "M7",
+      "title": "Subset sum",
+      "depends_on": ["M6.3"],
+      "concepts": ["backtracking", "pruning", "exponential with hard caps"],
+      "done_when": [
+        "Backtracking with caps (20 candidates, groups of 5) and pruning, counts up to 2 solutions",
+        "Tests: subset-sum properties, the two-solution case",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M7.2",
+      "milestone": "M7",
+      "title": "GROUP step and breaks",
+      "depends_on": ["M7.1"],
+      "concepts": ["reconciliation and the five break types", "do not guess as a design rule"],
+      "done_when": [
+        "Group matching wired in",
+        "All five break types created",
+        "One test per break type",
+        "./mvnw verify green"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M7.3",
+      "milestone": "M7",
+      "title": "Generator and T8",
+      "depends_on": ["M7.2"],
+      "concepts": ["seeded synthetic data", "ground-truth testing"],
+      "done_when": [
+        "Seeded generator, statement CSV, ground-truth file",
+        "T8 passes: 5 planted problems found, no wrong matches",
+        "./mvnw verify green"
+      ],
+      "tests": ["T8_statementWithFivePlantedProblems"],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M8.0",
+      "milestone": "M8",
+      "title": "Design brief and libraries",
+      "depends_on": ["M7.3"],
+      "concepts": [],
+      "done_when": [
+        "Anson runs /pick-ui-library (or section 8.2 fallback picks confirmed)",
+        "Design skills read",
+        "Font, colour and density decisions logged",
+        "Anson agrees"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": "pick-ui-library skill was not installed at S0; fallback picks apply unless installed."
+    },
+    {
+      "id": "M8.1",
+      "milestone": "M8",
+      "title": "Scaffold and typed client",
+      "depends_on": ["M8.0"],
+      "concepts": [],
+      "done_when": [
+        "Next.js 16 + TypeScript strict + Tailwind 4, ESLint, typecheck script",
+        "OpenAPI type generation script, openapi-fetch client, TanStack Query provider",
+        "CORS on the API (UI origin only)",
+        "CI frontend jobs",
+        "lint, typecheck and build pass",
+        "One page calls GET /me with typed data"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M8.2",
+      "milestone": "M8",
+      "title": "Login, shell and breaks list",
+      "depends_on": ["M8.1"],
+      "concepts": [],
+      "done_when": [
+        "Login form with credentials in memory only",
+        "App shell with theme toggle",
+        "Breaks list with filters and counts, loading/empty/error states, keyboard navigation",
+        "Works against the seeded data from M7.3"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M8.3",
+      "milestone": "M8",
+      "title": "Break detail and actions",
+      "depends_on": ["M8.2"],
+      "concepts": [],
+      "done_when": [
+        "Side-by-side view with differences highlighted",
+        "Explain form with required note",
+        "Confirm/reject for suggestions",
+        "Toasts and data refetch after each action"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M8.4",
+      "milestone": "M8",
+      "title": "End-to-end and accessibility",
+      "depends_on": ["M8.3"],
+      "concepts": [],
+      "done_when": [
+        "Playwright test: log in, open a break, explain it",
+        "axe check on each page passes",
+        "Design-taste and accessibility reviews run and findings fixed"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": "No send-money screen unless everything else is done."
+    },
+    {
+      "id": "M9.1",
+      "milestone": "M9",
+      "title": "Benchmark",
+      "depends_on": ["M8.4"],
+      "concepts": ["hot account contention"],
+      "done_when": [
+        "k6 via Docker: N accounts, 50 VUs, 60 s",
+        "Transfers per second and p95 latency with laptop model",
+        "Hot-account comparison (spread vs all through OUTSIDE)",
+        "Raw results in bench/, real numbers only"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M9.2",
+      "milestone": "M9",
+      "title": "Application image",
+      "depends_on": ["M9.1"],
+      "concepts": ["multi-stage builds", "non-root container user", "compose service names"],
+      "done_when": [
+        "Multi-stage Dockerfile for ledger-api",
+        "Compose app profile",
+        "docker compose --profile app up works from a clean clone",
+        "Explain-back on multi-stage builds, non-root user, postgres host name"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M9.3",
+      "milestone": "M9",
+      "title": "Docs",
+      "depends_on": ["M9.2"],
+      "concepts": [],
+      "done_when": [
+        "README per BUILD-PROMPT M9.3 incl. not-building and what-I-did-not-build sections",
+        "docs/design.md comparing with Square Books and Stripe Ledger",
+        "All ADRs finished",
+        "docs/concepts/*.md rewritten by Anson"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "M9.4",
+      "milestone": "M9",
+      "title": "Demo and release prep",
+      "depends_on": ["M9.3"],
+      "concepts": [],
+      "done_when": [
+        "docs/demo-script.md for the 3-minute video",
+        "docs/resume-bullets.md with only real measured numbers",
+        "Secrets scan clean; Anson told before anything is made public",
+        "Final run of every check",
+        "90-minute AI-off review session offered"
+      ],
+      "tests": [],
+      "status": "todo",
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}

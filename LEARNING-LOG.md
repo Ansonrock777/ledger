@@ -1,0 +1,48 @@
+# Learning log
+
+One line per concept. Status: `not started`, `explained`, `explain-back passed`, `revisit`, `skipped`.
+Mastery = explain it in 2 minutes with no notes, and change the code with AI off. Record a 2-minute spoken recap per finished concept.
+
+## Money-system concepts
+
+- Double-entry and zero-sum invariant · not started · — · M1.3
+- Append-only history and reversals · not started · — · M1.2, M4.3
+- Integer minor units (paise) · not started · — · M1.1
+- Database transactions (all or nothing) · not started · — · M2.1
+- Idempotency keys and request hashing · not started · — · M2.2
+- Row locks, SELECT ... FOR UPDATE, lost update, isolation levels · not started · — · M3.1
+- Deadlocks and lock ordering · not started · — · M3.2
+- Cached vs derived balance · not started · — · M4.5
+- Hot account contention · not started · — · M9.1
+- As-of balance and B-tree indexes · not started · — · M4.4
+- Audit trail · not started · — · M4.2
+- Authentication vs authorisation, BOLA/IDOR · not started · — · M4.1
+- Reconciliation and the five break types · not started · — · M5 to M7
+- Concurrency testing (ExecutorService, CountDownLatch/CyclicBarrier) · not started · — · M3
+- Crash testing · not started · — · M4.6
+- Observability basics · not started · — · M4.5
+
+## DSA concepts
+
+- Big-O · not started · — · all engine tasks
+- Hash map / set · not started · — · M5.2
+- Sorting + two pointers · not started · — · M6.1
+- Trees and sorted maps · not started · — · M4.4
+- Binary search · not started · — · M4.4
+- 1D and 2D dynamic programming (edit distance) · not started · — · M6.2
+- Backtracking / subset sum · not started · — · M7.1
+- Intervals · not started · — · M6.1
+- Randomised testing with seeds · not started · — · M0.3, M4.5
+
+## Docker concepts (section 7A.3)
+
+- Image vs container · not started · — · M0.2
+- Volume · not started · — · M0.2
+- Port mapping · not started · — · M0.2
+- Environment variables and .env · not started · — · M0.2
+- Healthcheck and startup order · not started · — · M0.2
+- Compose network and service names · not started · — · M0.2, M9.2
+- Init scripts run once · not started · — · M0.2
+- Same image tag in dev, tests and CI · not started · — · M0.2, M0.3
+- Testcontainers · not started · — · M0.3
+- Multi-stage builds and non-root user · not started · — · M9.2
