@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: ledger-api
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Only health is public; metrics come in M4.5, behind STAFF.
+        include: health
