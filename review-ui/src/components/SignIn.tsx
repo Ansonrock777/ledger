@@ -22,7 +22,6 @@ export function SignIn() {
       <form
         onSubmit={submit}
         className="w-full max-w-sm border border-rule bg-surface p-8"
-        aria-describedby={error ? "signin-error" : undefined}
       >
         <h1 className="text-xl font-semibold">Reconciliation review</h1>
         <p className="mt-1 text-sm text-ink-muted">Sign in with your staff account.</p>
@@ -47,6 +46,7 @@ export function SignIn() {
           type="password"
           autoComplete="current-password"
           required
+          aria-describedby={error ? "signin-error" : undefined}
           className="mt-1 w-full border border-rule bg-paper px-3 py-2"
         />
 

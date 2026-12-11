@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 8 · Tasks M8.2-M8.3 Review screens · done (PR)
+Done: branch feat/M8.2-M8.3-review-screens. AppShell, BreaksList (filters, counts, date order, j/k/Enter, states), BreakDetailView (side by side, differences in words, explain form, e/Esc), Suggestions list + MatchDetailView (confirm/reject), query hooks with refetch after decisions, compare/format/keys helpers, themed toasts, plain rule names. scripts/review-stack.ps1 (throwaway stack with demo data), .claude/launch.json.
+Checks: lint ok, typecheck ok, build ok, unit tests 6 passed. Manual run in the browser against review-stack data: list shows 8 open breaks with correct counts; j/k + Enter opens a break; amount mismatch highlighted; e + note + Save -> Explained + toast, list refetched (7 open / 1 explained); Esc back; light theme; suggestion opened and confirmed -> toast, empty state. No console errors.
+Decisions: D-046.
+Learning: questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M8.4 Playwright end-to-end + axe, design and accessibility reviews.
+Open questions for Anson: none new.
+
 ## 2026-12-11 · Session 8 · Tasks M8.0-M8.1 UI decisions, scaffold and typed client · done (PR), passes=false (Anson's steps)
 Done: branch feat/M8.0-M8.1-ui-scaffold. Backend: springdoc 3.2.1, CORS for the UI origin, OpenAPI security scheme, OpenApiSnapshotTest (snapshot + CORS), review records renamed BankLineView/BookEntryView (schema clash). review-ui: create-next-app 16.5.1, libraries from 8.2, design tokens + IBM Plex, providers (Query, themes, toasts, auth), typed openapi-fetch client with in-memory Basic credentials, formatPaise + unit tests, sign-in calling GET /me. docs/proposals/ci-frontend.md.
 Checks: backend verify BUILD SUCCESS (surefire 185, failsafe 2, 0 failures); review-ui lint ok, typecheck ok, build ok, unit tests 2 passed.
