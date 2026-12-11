@@ -76,9 +76,10 @@ class ConcurrencyTest {
                 .distinct()
                 .toList();
         assertThat(errors).as("errors (40P01 = deadlock detected)").isEmpty();
-        // Each account sends and receives the same number of 100-paise transfers in this mix.
-        assertThat(fixtures.balance(a) + fixtures.balance(b) + fixtures.balance(c))
-                .isEqualTo(300_000);
+        // 30 transfers per route: a sends 30, receives 60; b sends 60, receives 30; c sends 30, receives 30.
+        assertThat(fixtures.balance(a)).isEqualTo(103_000);
+        assertThat(fixtures.balance(b)).isEqualTo(97_000);
+        assertThat(fixtures.balance(c)).isEqualTo(100_000);
         for (long account : List.of(a, b, c)) {
             assertThat(fixtures.accountProblems(account)).isEmpty();
         }
