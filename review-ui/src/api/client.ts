@@ -20,6 +20,13 @@ export function clearCredentials() {
   authorization = null;
 }
 
+/** Called once when the API rejects the stored credentials (set by AuthProvider). */
+let onSessionEnded: () => void = () => {};
+
+export function whenSessionEnds(listener: () => void) {
+  onSessionEnded = listener;
+}
+
 const auth: Middleware = {
   onRequest({ request }) {
     if (authorization) {
@@ -27,7 +34,19 @@ const auth: Middleware = {
     }
     return request;
   },
+  onResponse({ response }) {
+    // Signed in, but the API no longer accepts us (password changed, user removed): sign out
+    // instead of showing a "try again" that can never work.
+    if (response.status === 401 && authorization) {
+      clearCredentials();
+      onSessionEnded();
+    }
+    return response;
+  },
 };
+
+/** Thrown for 401 so queries are not retried with the same rejected credentials. */
+export class UnauthorizedError extends Error {}
 
 /** Typed client: paths, parameters and bodies come from openapi.json (npm run gen:api). */
 export const api = createClient<paths>({ baseUrl: API_URL });

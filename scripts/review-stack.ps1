@@ -32,13 +32,22 @@ $staffPassword = 'e2e-staff-pw'
 if ($Down) {
     if (Test-Path $pidFile) {
         $apiPid = Get-Content $pidFile
-        Stop-Process -Id $apiPid -ErrorAction SilentlyContinue
+        # The pid file can outlive the process (reboot, crash); only stop it if it is still our java.
+        $p = Get-Process -Id $apiPid -ErrorAction SilentlyContinue
+        if ($p -and $p.ProcessName -eq 'java') {
+            Stop-Process -Id $apiPid
+            Write-Host "API stopped (pid $apiPid)."
+        }
         Remove-Item $pidFile
-        Write-Host "API stopped (pid $apiPid)."
     }
     docker stop $container 2>$null | Out-Null
     Write-Host "Database container stopped and removed."
     return
+}
+
+# Another server on 8080 (a dev API on the Compose database) would answer the health check below.
+if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue) {
+    throw 'Port 8080 is already in use (a dev API?). Stop it first.'
 }
 
 $jar = Get-ChildItem (Join-Path $root 'ledger-api\target') -Filter 'ledger-api-*.jar' -ErrorAction SilentlyContinue |
@@ -90,16 +99,18 @@ Set-Content $pidFile $api.Id
 $healthy = $false
 for ($i = 0; $i -lt 90 -and -not $healthy; $i++) {
     Start-Sleep -Seconds 1
+    if ($api.HasExited) { throw "The API exited during start-up; see $work\api.log and api.err.log" }
     try { $healthy = (Invoke-RestMethod -TimeoutSec 2 http://localhost:8080/actuator/health).status -eq 'UP' } catch { }
 }
 if (-not $healthy) { throw "API did not become healthy; see $work\api.log" }
 
 $csv = Get-ChildItem $demoDir -Recurse -Filter statement.csv | Select-Object -First 1
-$upload = curl.exe -s -u "staff:$staffPassword" -F "file=@$($csv.FullName);type=text/csv" http://localhost:8080/statements | ConvertFrom-Json
+$upload = curl.exe -sf -u "staff:$staffPassword" -F "file=@$($csv.FullName);type=text/csv" http://localhost:8080/statements | ConvertFrom-Json
+if (-not $upload.id) { throw 'Statement upload failed.' }
 # Body from a file: Windows PowerShell strips the quotes from JSON passed as a native argument.
 $bodyFile = Join-Path $work 'reconcile.json'
 Set-Content -Path $bodyFile -Value (@{ statementId = $upload.id } | ConvertTo-Json -Compress) -Encoding ascii
-$run = curl.exe -s -u "staff:$staffPassword" -H 'Content-Type: application/json' --data-binary "@$bodyFile" http://localhost:8080/reconciliations | ConvertFrom-Json
+$run = curl.exe -sf -u "staff:$staffPassword" -H 'Content-Type: application/json' --data-binary "@$bodyFile" http://localhost:8080/reconciliations | ConvertFrom-Json
 Write-Host "Stack up: API http://localhost:8080 (pid $($api.Id)), statement $($upload.id), run $($run.runId):"
 Write-Host "  matched $($run.matched), suggested $($run.suggested), breaks $($run.breaks)."
 Write-Host "Sign in to the UI as staff / $staffPassword. Stop with: scripts\review-stack.ps1 -Down"

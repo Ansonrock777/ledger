@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, problemMessage } from "./client";
+import { UnauthorizedError, api, problemMessage } from "./client";
 import type { components } from "./schema";
 
 export type BreakView = components["schemas"]["BreakView"];
@@ -14,7 +14,8 @@ export type BookEntryView = components["schemas"]["BookEntryView"];
 async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   const { data, error, response } = await call;
   if (error !== undefined || data === undefined) {
-    throw new Error(response.status === 401 ? "Your session ended. Sign in again." : problemMessage(error));
+    if (response.status === 401) throw new UnauthorizedError("Your session ended. Sign in again.");
+    throw new Error(problemMessage(error));
   }
   return data;
 }

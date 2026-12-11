@@ -19,8 +19,17 @@ export function formatMoment(instant: string): string {
 }
 
 /** The Kolkata calendar day of an instant, as "2026-12-11" (to compare with a bank value date). */
+const PARTS = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 export function kolkataDay(instant: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(instant));
+  // Built from parts, not from a locale's printed form (which can change between ICU versions).
+  const part = (type: string) => PARTS.formatToParts(new Date(instant)).find((p) => p.type === type)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 const RULES: Record<string, string> = {

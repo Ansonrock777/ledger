@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { api, clearCredentials, setCredentials } from "@/api/client";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { api, clearCredentials, setCredentials, whenSessionEnds } from "@/api/client";
 import type { components } from "@/api/schema";
 
 export type Me = components["schemas"]["Me"];
@@ -18,11 +19,16 @@ const AuthContext = createContext<Auth | null>(null);
 /** Who is signed in. Lives in React state only: a reload signs out (credentials never stored). */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
+  const queryClient = useQueryClient();
 
   const signOut = useCallback(() => {
     clearCredentials();
     setMe(null);
-  }, []);
+    queryClient.clear(); // the next person to sign in must not see cached data
+  }, [queryClient]);
+
+  // A 401 on any call ends the session (see api/client.ts).
+  useEffect(() => whenSessionEnds(signOut), [signOut]);
 
   const signIn = useCallback(async (username: string, password: string) => {
     setCredentials(username, password);
