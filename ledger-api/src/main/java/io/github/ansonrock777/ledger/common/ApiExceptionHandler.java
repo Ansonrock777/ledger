@@ -1,5 +1,6 @@
 package io.github.ansonrock777.ledger.common;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,10 +39,19 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ProblemDetail> handleUnexpected(Exception e) {
-        log.error("Unexpected error", e);
+    ResponseEntity<ProblemDetail> handleUnexpected(Exception e, HttpServletRequest request) {
+        log.error(
+                "Unexpected error on {} {} (Idempotency-Key={})",
+                request.getMethod(),
+                request.getRequestURI(),
+                request.getHeader("Idempotency-Key"),
+                e);
+        // A COMMIT can fail after the database saved the data (e.g. the connection drops), so the
+        // reply must not promise "nothing changed". The idempotency key makes a retry safe.
         ProblemDetail body = ProblemDetail.forStatusAndDetail(
-                HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong on our side. Nothing was changed.");
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "Something went wrong on our side. The request may not have been saved; "
+                        + "retry with the same Idempotency-Key.");
         body.setTitle("Internal error");
         return ResponseEntity.internalServerError().body(body);
     }

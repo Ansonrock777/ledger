@@ -43,7 +43,8 @@ class AccountController {
             throw ApiProblem.unprocessable("Unknown user", "User %d does not exist.".formatted(request.ownerUserId()));
         }
         long id = accounts.create(request.ownerUserId());
-        Account created = accounts.find(id).orElseThrow();
+        Account created = accounts.find(id)
+                .orElseThrow(() -> new IllegalStateException("account %d not found right after insert".formatted(id)));
         return ResponseEntity.created(URI.create("/accounts/" + id)).body(AccountResponse.of(created));
     }
 

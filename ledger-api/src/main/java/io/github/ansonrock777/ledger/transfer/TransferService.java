@@ -42,7 +42,7 @@ public class TransferService {
                 throw ApiProblem.conflict(
                         "This Idempotency-Key was already used for a different request. Use a new key.");
             }
-            return new PostResult(repo.load(stored.transferId()).orElseThrow(), true);
+            return new PostResult(loaded(stored.transferId()), true);
         }
         long transferId = inserted.get();
 
@@ -56,8 +56,7 @@ public class TransferService {
         if (!from.isOutside() && from.balance() < p.amountPaise()) {
             throw ApiProblem.unprocessable(
                     "Insufficient funds",
-                    "Account %d has %d paise; %d paise were requested."
-                            .formatted(from.id(), from.balance(), p.amountPaise()));
+                    "Account %d does not have enough money for this transfer.".formatted(from.id()));
         }
 
         // Steps 8-9: two entries (-amount, +amount), next sequence numbers, new cached balances.
@@ -69,7 +68,13 @@ public class TransferService {
         repo.updateAccount(to.id(), toBalance, to.entrySeq() + 1);
 
         // Step 10 happens when this method returns: COMMIT, and the deferred zero-sum check runs.
-        return new PostResult(repo.load(transferId).orElseThrow(), false);
+        return new PostResult(loaded(transferId), false);
+    }
+
+    private TransferView loaded(long transferId) {
+        return repo.load(transferId)
+                .orElseThrow(() ->
+                        new IllegalStateException("transfer %d not found right after posting".formatted(transferId)));
     }
 
     private static Account find(List<Account> rows, long id) {

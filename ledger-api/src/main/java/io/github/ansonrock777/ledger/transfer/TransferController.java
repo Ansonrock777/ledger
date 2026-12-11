@@ -1,6 +1,7 @@
 package io.github.ansonrock777.ledger.transfer;
 
 import io.github.ansonrock777.ledger.account.AccountRepository;
+import io.github.ansonrock777.ledger.account.AccountRepository.Account;
 import io.github.ansonrock777.ledger.common.ApiProblem;
 import io.github.ansonrock777.ledger.transfer.TransferService.PostResult;
 import jakarta.validation.Valid;
@@ -38,18 +39,22 @@ class TransferController {
     @PostMapping("/transfers")
     ResponseEntity<TransferView> transfer(
             @RequestHeader(IDEMPOTENCY_KEY) String idempotencyKey, @Valid @RequestBody TransferRequest request) {
+        String key = checkedKey(idempotencyKey);
         // Until M4.1 adds login, the sender's owner counts as the person making the request.
-        long initiatedBy = accounts.find(request.fromAccountId())
-                .map(a -> a.ownerUserId())
+        Account from = accounts.find(request.fromAccountId())
                 .orElseThrow(
                         () -> ApiProblem.notFound("Account %d does not exist.".formatted(request.fromAccountId())));
+        if (from.ownerUserId() == null) {
+            throw ApiProblem.unprocessable(
+                    "Wrong account type", "A TRANSFER cannot move money out of the OUTSIDE account.");
+        }
         PostResult result = transfers.post(new Posting(
                 "TRANSFER",
                 request.fromAccountId(),
                 request.toAccountId(),
                 request.amountPaise(),
-                initiatedBy,
-                checkedKey(idempotencyKey),
+                from.ownerUserId(),
+                key,
                 null,
                 request.memo(),
                 null));

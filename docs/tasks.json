@@ -182,7 +182,7 @@
       "tests": ["T1_sameRequestTenTimesMovesMoneyOnce"],
       "status": "done",
       "passes": true,
-      "notes": "Done 2026-12-11. ON CONFLICT DO NOTHING idempotency (D-030), canonical SHA-256 hash, replay 200 + Idempotent-Replayed, 409 on different request, key per user, whitespace/field order irrelevant. T1 sequential passes. RequestHashTest. Explain-back in docs/EXPLAIN-BACK.md."
+      "notes": "Done 2026-12-11. ON CONFLICT DO NOTHING idempotency (D-030), canonical SHA-256 hash, replay 200 + Idempotent-Replayed, 409 on different request, key per user, whitespace/field order irrelevant. T1 sequential passes. RequestHashTest. Explain-back in docs/EXPLAIN-BACK.md. Concurrent same-key proof is the T1 concurrent variant in M3.2."
     },
     {
       "id": "M3.1",

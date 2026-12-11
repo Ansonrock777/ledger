@@ -14,6 +14,9 @@ spring:
       fail-on-null-for-primitives: true
     mapper:
       allow-coercion-of-scalars: false
+    # {"amountPaise": 1, "amountPaise": 999} is an error, not "last one wins".
+    read:
+      strict-duplicate-detection: true
   # Errors are RFC 9457 ProblemDetail JSON.
   mvc:
     problemdetails:

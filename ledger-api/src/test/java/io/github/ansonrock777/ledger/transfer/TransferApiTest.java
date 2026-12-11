@@ -102,7 +102,8 @@ class TransferApiTest {
 
         transfer(key, asha, ravi, 1_001, null)
                 .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.title").value("Insufficient funds"));
+                .andExpect(jsonPath("$.title").value("Insufficient funds"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.not(containsString("1000"))));
         assertThat(transfersWithKey(key)).isZero();
         assertThat(fixtures.balance(asha)).isEqualTo(1_000);
 
@@ -144,6 +145,11 @@ class TransferApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("amountPaise")));
         raw(key(), body(asha, ravi, "\"500\"", null)).andExpect(status().isBadRequest());
+        raw(
+                        key(),
+                        "{\"fromAccountId\": %d, \"toAccountId\": %d, \"amountPaise\": 1, \"amountPaise\": 999}"
+                                .formatted(asha, ravi))
+                .andExpect(status().isBadRequest());
         assertThat(fixtures.balance(asha)).isEqualTo(10_000);
     }
 
@@ -170,6 +176,11 @@ class TransferApiTest {
         transfer(key(), 999_999_998L, asha, 100, null).andExpect(status().isNotFound());
         // OUTSIDE is only for deposits and withdrawals (M4.2), never a user-to-user transfer.
         transfer(key(), asha, fixtures.outsideAccountId(), 100, null).andExpect(status().isUnprocessableContent());
+        transfer(key(), fixtures.outsideAccountId(), asha, 100, null)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.title").value("Wrong account type"));
+        // The key is checked before any lookup: a bad key is 400 even for an unknown account.
+        raw("", body(999_999_997L, asha, "100", null)).andExpect(status().isBadRequest());
     }
 
     @Test
