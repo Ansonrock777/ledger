@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 8 · Task M4.2 Deposits, withdrawals, audit log · done (PR)
+Done: branch feat/M4.2-deposits-audit. V7 audit_log (append-only). audit/AuditLog (MANDATORY transaction, JSON detail). POST /deposits, POST /withdrawals (STAFF by URL, bankReference required) through TransferService.post; audit row for every non-TRANSFER posting, written before the funds check. AccountRepository.outsideId.
+Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 97, Failures: 0 (new: DepositWithdrawalTest 8, ImmutabilityTest.auditLogIsAppendOnlyToo). Docker Desktop works again.
+Decisions: D-034.
+Learning: audit trail = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M4.3 reversal.
+Open questions for Anson: none.
+
 ## 2026-12-11 · Session 7 · Task M4.1 Login and authorisation · done (PR)
 Done: branch feat/M4.1-login-authorisation. spring-boot-starter-security (replaces spring-security-crypto) + security-test. security/LedgerUser (principal with db id), SecurityConfig (HTTP Basic, BCrypt via users table, stateless, CSRF off, /admin/** STAFF, health public), MeController (GET /me). Ownership: GET /accounts/{id} owner or STAFF; POST /transfers owner of the from-account only, initiated_by = logged-in user; POST /accounts USER for self, STAFF names a USER owner. Fixtures: newUser(role, name, password), as(userId), asOwnerOf, asStaff.
 Checks: spotless:check + test-compile ok locally. Docker Desktop's engine would not start on this machine (UI up, `docker desktop status` = stopped, restart timed out), so the Testcontainers suite ran in CI only (see PR).

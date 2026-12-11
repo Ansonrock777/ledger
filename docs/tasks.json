@@ -265,9 +265,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M4.2-deposits-audit; D-034; V7 audit_log."
     },
     {
       "id": "M4.3",

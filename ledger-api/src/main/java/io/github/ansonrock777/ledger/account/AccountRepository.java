@@ -43,6 +43,13 @@ public class AccountRepository {
                 .optional();
     }
 
+    /** The single OUTSIDE account (a partial unique index guarantees there is exactly one). */
+    public long outsideId() {
+        return jdbc.sql("SELECT id FROM accounts WHERE type = 'OUTSIDE'")
+                .query(Long.class)
+                .single();
+    }
+
     /** Accounts belong to customers only: true if the user exists and has role USER. */
     public boolean isCustomer(long userId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM users WHERE id = :id AND role = 'USER')")
