@@ -41,11 +41,13 @@ explain and change every part with AI off. Coach first, coder second.
 
 ## Commands (backend: run from ledger-api/, Windows: .\mvnw.cmd)
 - Format check: .\mvnw.cmd spotless:check   (fix: .\mvnw.cmd spotless:apply)
-- All backend checks: .\mvnw.cmd verify
+- All backend checks: .\mvnw.cmd verify   (needs Docker Desktop running: Testcontainers)
 - Run API: .\mvnw.cmd spring-boot:run   (health: http://localhost:8080/actuator/health)
 - DB (from M0.2, repo root): scripts/db-up.ps1 | scripts/db-down.ps1 | scripts/db-psql.ps1 [-As app]
   (reset = scripts/db-reset.ps1, deletes the volume: ask Anson first)
 - If Claude's shell still shows Java 24: set JAVA_HOME to the Temurin 25 folder first.
+- CI: .github/workflows/ci.yml (backend spotless + verify), secrets.yml (gitleaks, every push).
+  Local secrets scan of committed history: docker run --rm -v "${PWD}:/repo" zricethezav/gitleaks:v8.30.1 git /repo
 - Frontend (review-ui/): npm run lint | npm run typecheck | npm run build | npx playwright test
 
 ## Hard rules
@@ -53,7 +55,8 @@ explain and change every part with AI off. Coach first, coder second.
 - Raw SQL with JdbcClient on the money path; parameterised only.
 - Never edit an applied Flyway migration; add a new one (hook in .claude/settings.json blocks it).
 - reconciliation/engine has no Spring, JDBC or Jackson imports (ArchUnit enforces).
-- Tests never touch the Compose dev database; Testcontainers only.
+- Tests never touch the Compose dev database; Testcontainers only. Spring tests use
+  `@IntegrationTest` (support/); the test classpath forces the `test` profile (no dev datasource).
 - Never weaken, skip or delete a test to make it pass.
 - Conventional Commits. Never add Claude as a co-author (no Co-Authored-By line).
 - Dependencies listed in BUILD-PROMPT section 7 are pre-approved. Still ask before: a dependency

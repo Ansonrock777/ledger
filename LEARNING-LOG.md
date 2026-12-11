@@ -32,7 +32,7 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - 1D and 2D dynamic programming (edit distance) · not started · — · M6.2
 - Backtracking / subset sum · not started · — · M7.1
 - Intervals · not started · — · M6.1
-- Randomised testing with seeds · not started · — · M0.3, M4.5
+- Randomised testing with seeds · explained · 2026-12-11 · M0.3, M4.5
 
 ## Build tooling
 
@@ -49,5 +49,5 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Compose network and service names · explained · 2026-12-11 · M0.2, M9.2
 - Init scripts run once · explained · 2026-12-11 · M0.2
 - Same image tag in dev, tests and CI · not started · — · M0.2, M0.3
-- Testcontainers · not started · — · M0.3
+- Testcontainers · explained · 2026-12-11 · M0.3
 - Multi-stage builds and non-root user · not started · — · M9.2

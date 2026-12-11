@@ -71,9 +71,9 @@
         "./mvnw verify boots a throwaway Postgres, migrates it, and passes"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. 21 tests green after PR #3 review (DatabaseSetupTest 7, HealthEndpointTest 2, PropertyCheckTest 7, EnginePurityTest 4, TestProfileGuardTest 1); one Postgres container per run. D-020..D-023, ADR-0004. Dev run: jar on Compose DB, Flyway V1 installed_by ledger_owner, health UP. M5.2: remove allowEmptyShould from the engine rule."
     },
     {
       "id": "M0.4",
@@ -88,9 +88,9 @@
         "CI green on GitHub (Anson pushes) or workflow dry-read noted in PROGRESS.md"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. CI green on PR #3 (run 48723955551: backend 14 tests on postgres:18, gitleaks). After review: gitleaks moved to secrets.yml (every push + weekly full history). settings.json and migration hook were done in S0 (D-011)."
     },
     {
       "id": "M1.1",
@@ -373,7 +373,7 @@
       "tests": [],
       "status": "todo",
       "passes": false,
-      "notes": ""
+      "notes": "From M0.3 (D-023): set allowEmptyShould(false) in EnginePurityTest once the engine package exists."
     },
     {
       "id": "M6.1",

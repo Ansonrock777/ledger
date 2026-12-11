@@ -55,3 +55,55 @@ change task with AI off.
    <details><summary>Answer</summary>A new major (say 19) gets pulled one day; its data
    directory format is incompatible with your volume, so Postgres refuses to start, or tests
    and dev run different versions and a bug shows up on only one.</details>
+
+## M0.3 Flyway, Testcontainers, ArchUnit, property helper
+
+1. Which database user runs the migrations and which one does the app use at runtime? Where is
+   each set, in dev and in tests?
+   <details><summary>Answer</summary>Migrations: the owner (`ledger_owner`). Runtime:
+   `ledger_app`. Dev: `spring.flyway.user/password` vs `spring.datasource.*` in application.yml,
+   filled from the repo-root `.env`. Tests: `@ServiceConnection(type = FlywayConnectionDetails.class)`
+   gives Flyway the container owner; a `JdbcConnectionDetails` bean gives the app `ledger_app`
+   (support/PostgresTestDatabase.java).</details>
+2. Why must the app not run as the owner in tests?
+   <details><summary>Answer</summary>The owner (a superuser) can do anything, so a missing
+   GRANT would only show up in production. Running as `ledger_app` in tests proves the grants.</details>
+3. How do the tests make sure they use the same Postgres version as Compose?
+   <details><summary>Answer</summary>`PostgresTestDatabase.composeImage()` reads the `image:` line
+   from docker-compose.yml; `DatabaseSetupTest` checks the tag and the server version.</details>
+4. A test forgets `@IntegrationTest`. Why can it not reach your dev database by accident?
+   <details><summary>Answer</summary>`src/test/resources/config/application.properties` (test
+   classpath only) sets `spring.profiles.active=test` for every test context, and the dev
+   datasource block in application.yml is off under `test`. With no container there is no
+   datasource, so the test fails to start instead of touching dev data.</details>
+5. A property test fails in CI with "case seed: 123456". How do you replay exactly that input on
+   your laptop?
+   <details><summary>Answer</summary>`.\mvnw.cmd test "-Dtest=ThatTest" "-Dprop.seed=123456" "-Dprop.tries=1"`
+   (quotes matter in PowerShell, which splits `-Dprop.seed` at the dot). The input is built from a
+   generator seeded with the case seed, so it is the same input (on the same JDK major).</details>
+6. Why did the first Testcontainers run fail with `invalid value for parameter "TimeZone": "Asia/Calcutta"`?
+   <details><summary>Answer</summary>Java on Windows maps "India Standard Time" to the old alias
+   Asia/Calcutta; the Postgres JDBC driver sends the JVM zone at login; the postgres:18 Docker image
+   has no legacy zone names. Fix: the JVM runs in UTC (D-021).</details>
+7. Change task: make `PropertyCheck` print the try number in hex as well. Break question: what
+   goes wrong if each try used `new Random()` with no seed?
+
+## M0.4 CI and project settings
+
+1. Why can CI run the Testcontainers tests without Docker Compose?
+   <details><summary>Answer</summary>GitHub's ubuntu runners have Docker; Testcontainers starts
+   its own Postgres from the same image tag and removes it after. The Compose dev DB is only for
+   running the app by hand.</details>
+2. Why does the gitleaks job check out with `fetch-depth: 0`?
+   <details><summary>Answer</summary>The action scans every commit in the push or PR range, not
+   just the tip, so a secret added in one commit and deleted in the next is still caught; a
+   shallow clone would not contain those commits. Older history is rescanned by the weekly run.</details>
+3. What does `.claude/settings.json` block, and how does the migration hook decide?
+   <details><summary>Answer</summary>Claude's Read/Edit tools on `.env` files (not shell
+   commands); asks before commit, push, PR merge and `docker compose down -v`. The hook runs
+   `git ls-files --error-unmatch` on the edited path: tracked by git (staged or committed) under
+   db/migration = treated as applied = exit 2 (blocked).</details>
+4. Break question: name one way a secret can still leak even with gitleaks in CI.
+   <details><summary>Answer</summary>It is pushed first and scanned after, so it is already on
+   GitHub (rotate it); or it has low entropy / an unusual format no rule matches; or it is in a
+   log or screenshot, not in git.</details>

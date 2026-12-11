@@ -97,3 +97,28 @@ Rejected: dropping `log_statement=ddl` (useful for learning, as BUILD-PROMPT sug
 Decision: Claude no longer asks Anson explain-back or check-in questions; explain-back questions go to docs/EXPLAIN-BACK.md for later study. Claude commits, pushes, opens PRs, reviews each with the `/pr-review-toolkit:review-pr` skill, fixes findings, squash-merges, and continues to the next task until the project is done. A PR may cover several related tasks. Supersedes the "Anson merges" part of D-010.
 Why: Anson's own chat message on 2026-12-11 ("You can commit you can PR to main and then review the PR using ... /pr-review-toolkit:review-pr ... accept it ... and then move forward with the next few tasks ... just complete the whole project"); this is his in-the-moment permission under his global "never commit or push unless I ask" rule. He prefers to pick the important questions himself after the build.
 Rejected: keep per-task chat quizzes and manual merges.  ADR: none.  Decided by: Anson.
+
+## D-020 (2026-12-11, task M0.3) Own property-test helper, not jqwik
+Decision: `support/PropertyCheck` (seeded, replayable with -Dprop.seed/-Dprop.tries, default 500 tries) with its own self-test.
+Why: BUILD-PROMPT 7.1; jqwik does not target JUnit 6 and asks not to be used by AI agents.
+Rejected: jqwik; unseeded loops.  ADR: docs/adr/0004-own-property-test-helper.md.  Decided by: BUILD-PROMPT, implemented by Claude.
+
+## D-021 (2026-12-11, task M0.3) JVM runs in UTC
+Decision: `LedgerApplication.main` sets the default TimeZone to UTC; surefire runs tests with `-Duser.timezone=UTC`. Asia/Kolkata is used only for business-day rules (M4.4).
+Why: first Testcontainers run failed with `FATAL: invalid value for parameter "TimeZone": "Asia/Calcutta"`: Java on Windows maps "India Standard Time" to the old alias Asia/Calcutta (JDK lib/tzmappings), pgjdbc sends it at login, and the postgres:18 Docker image (Debian tzdata without legacy links) rejects it. UTC also matches "all timestamps UTC" (BUILD-PROMPT 5.3).
+Rejected: setting Asia/Kolkata as JVM zone (mixes storage and display); pgjdbc `options=-c TimeZone=UTC` (leaves Java-side defaults inconsistent).  ADR: none.  Decided by: Claude.
+
+## D-022 (2026-12-11, task M0.3) Owner for migrations, ledger_app at runtime, in dev and tests
+Decision: dev: `spring.datasource` = ledger_app, `spring.flyway.user/password` = owner (Boot derives the Flyway connection from the datasource URL); values come from the repo-root `.env` via `spring.config.import` (`optional:file:../.env[.properties]`). Tests: `@ServiceConnection(type = FlywayConnectionDetails.class)` on a Testcontainers Postgres (owner) plus a `JdbcConnectionDetails` bean for ledger_app; the container runs the same `db/init/01-roles.sh` and the image tag is read from docker-compose.yml. The dev datasource block is off under the `test` profile (`@IntegrationTest` sets it), so a test can never reach the Compose DB.
+Why: tests then exercise the real grants (a missing GRANT fails in tests, not in prod), and the tag cannot drift.
+Rejected: plain `@ServiceConnection` (app would run as superuser in tests); `@DynamicPropertySource` (BUILD-PROMPT asks for @ServiceConnection).  ADR: none.  Decided by: Claude.
+
+## D-023 (2026-12-11, task M0.3) ArchUnit engine rule allows an empty package until M5.2
+Decision: the engine-purity rule uses `allowEmptyShould(true)` because `reconciliation.engine` does not exist yet; a second test checks the rule fires on a deliberately impure fixture class, so it is never vacuous.
+Why: ArchUnit fails rules that match no classes by default.
+Rejected: a placeholder engine class.  ADR: none.  Decided by: Claude. Follow-up: drop allowEmptyShould in M5.2.
+
+## D-024 (2026-12-11, task M0.4) CI workflow and action pins
+Decision: `.github/workflows/ci.yml` on push to main and on PRs: job `backend` (Temurin 25, `./mvnw -B spotless:check`, `./mvnw -B verify` with Testcontainers on the runner's Docker). `.github/workflows/secrets.yml` (PR #3 review): gitleaks-action v3 on every push to any branch and on PRs (scans the commits each one adds), plus weekly and manual runs that scan the whole history; PR comments off. Actions pinned to major tags: checkout@v7, setup-java@v6, gitleaks-action@v3 (latest releases on 2026-12-11). Least permissions: contents read (+ pull-requests read for gitleaks).
+Why: BUILD-PROMPT 7.3 and M0.4. Personal-account repo, so gitleaks needs no license. Local scan before push: gitleaks v8.30.1 Docker image, "no leaks found".
+Rejected: pinning actions by commit SHA (more churn for a learning repo); CI against the Compose DB (never).  ADR: none.  Decided by: Claude.
