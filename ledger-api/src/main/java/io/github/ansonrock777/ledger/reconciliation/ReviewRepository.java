@@ -232,6 +232,21 @@ class ReviewRepository {
                 .list();
     }
 
+    /** A confirmed suggestion settles the open breaks of its line and entries (like an automatic match). */
+    int closeBreaksSettledBy(long matchId, long staffUserId) {
+        return jdbc.sql("""
+                        UPDATE breaks
+                        SET status = 'EXPLAINED', note = :note, explained_by = :by, explained_at = clock_timestamp()
+                        WHERE status = 'OPEN'
+                          AND (statement_line_id = (SELECT statement_line_id FROM matches WHERE id = :m)
+                               OR entry_id IN (SELECT entry_id FROM match_entries WHERE match_id = :m))
+                        """)
+                .param("note", "Suggestion %d confirmed.".formatted(matchId))
+                .param("by", staffUserId)
+                .param("m", matchId)
+                .update();
+    }
+
     /** OPEN -> EXPLAINED. 0 rows: it does not exist or was already explained. */
     int explain(long breakId, String note, long staffUserId) {
         return jdbc.sql("""

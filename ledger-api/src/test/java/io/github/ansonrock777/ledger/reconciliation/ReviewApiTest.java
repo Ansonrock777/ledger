@@ -143,6 +143,43 @@ class ReviewApiTest {
     }
 
     @Test
+    void aPendingSuggestionLeavesTheOldBreakOpenUntilAHumanConfirmsIt() throws Exception {
+        long amount = bigOddAmount();
+        String tag = tag();
+        long statement = upload(tag, typoLine(tag + "-L1", amount, "INV-" + tag + "-1032"));
+        reconcile(statement);
+        long breakId = breakOfLine(tag + "-L1"); // MISSING_IN_LEDGER: nothing booked yet
+
+        // A deposit with a typo in its reference arrives: the next run only SUGGESTS it.
+        fixtures.bankMove("DEPOSIT", fixtures.newUserAccount(), amount, "INV-" + tag + "-1023");
+        reconcile(statement).andExpect(jsonPath("$.suggested").value(1));
+        assertThat(breakStatus(breakId)).isEqualTo("OPEN");
+
+        // Rejected: the line is still unexplained, and its break says so.
+        long matchId = matchOfLine(tag + "-L1");
+        mvc.perform(post("/matches/%d/reject".formatted(matchId)).with(fixtures.asStaff()))
+                .andExpect(status().isOk());
+        reconcile(statement);
+        assertThat(breakStatus(breakId)).isEqualTo("OPEN");
+    }
+
+    @Test
+    void confirmingASuggestionSettlesTheOldBreak() throws Exception {
+        long amount = bigOddAmount();
+        String tag = tag();
+        long statement = upload(tag, typoLine(tag + "-L1", amount, "INV-" + tag + "-1032"));
+        reconcile(statement);
+        long breakId = breakOfLine(tag + "-L1");
+        fixtures.bankMove("DEPOSIT", fixtures.newUserAccount(), amount, "INV-" + tag + "-1023");
+        reconcile(statement);
+
+        mvc.perform(post("/matches/%d/confirm".formatted(matchOfLine(tag + "-L1")))
+                        .with(fixtures.asStaff()))
+                .andExpect(status().isOk());
+        assertThat(breakStatus(breakId)).isEqualTo("EXPLAINED");
+    }
+
+    @Test
     void usersCannotSeeOrDecideAnything() throws Exception {
         var user = fixtures.asOwnerOf(fixtures.newUserAccount());
         mvc.perform(get("/breaks").with(user)).andExpect(status().isForbidden());
@@ -215,6 +252,13 @@ class ReviewApiTest {
                         SELECT b.id FROM breaks b JOIN statement_lines l ON l.id = b.statement_line_id
                         WHERE l.bank_line_id = :b
                         """).param("b", bankLineId).query(Long.class).single();
+    }
+
+    private String breakStatus(long breakId) {
+        return jdbc.sql("SELECT status FROM breaks WHERE id = :id")
+                .param("id", breakId)
+                .query(String.class)
+                .single();
     }
 
     private String breakType(String bankLineId) {

@@ -91,6 +91,9 @@ class ReviewController {
             throw ApiProblem.conflict(
                     "Match %d is not a pending suggestion (already decided, or automatic).".formatted(id));
         }
+        if (status.equals("CONFIRMED")) {
+            review.closeBreaksSettledBy(id, me.id());
+        }
         audit.record(me.id(), status.equals("CONFIRMED") ? "CONFIRM_MATCH" : "REJECT_MATCH", "match", id, Map.of());
         return review.match(id).orElseThrow();
     }

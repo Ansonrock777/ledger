@@ -62,7 +62,11 @@ public class ReconciliationService {
         long runId = repo.insertRun(statementId, staffUserId, startedAt, matched, suggested, newBreaks.size());
         for (Match m : result.matches()) {
             repo.insertMatch(runId, m);
-            repo.closeBreaksSolvedBy(runId, staffUserId, m);
+            // Only a sure match settles old breaks; a suggestion does so when a human confirms it
+            // (ReviewController), otherwise rejecting it would leave its line with no open break.
+            if (!m.suggested()) {
+                repo.closeBreaksSolvedBy(runId, staffUserId, m);
+            }
         }
         for (Break b : newBreaks) {
             repo.insertBreak(runId, b);
