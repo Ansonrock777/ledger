@@ -60,7 +60,10 @@ class ImmutabilityTest {
         try (Connection owner = PostgresTestDatabase.connectAsOwner(postgres)) {
             assertRefused(owner, "UPDATE entries SET amount = 999999 WHERE id = ?", entryId, "UPDATE on entries");
             assertRefused(owner, "DELETE FROM entries WHERE id = ?", entryId, "DELETE on entries");
-            assertRefused(owner, "TRUNCATE entries", null, "TRUNCATE on entries");
+            // Since V8, reconciliation tables point at entries, so a plain TRUNCATE is refused by the
+            // foreign keys first; with CASCADE it reaches the trigger, which refuses it too.
+            assertRefused(owner, "TRUNCATE entries", null, "cannot truncate a table referenced in a foreign key");
+            assertRefused(owner, "TRUNCATE entries CASCADE", null, "TRUNCATE on entries");
         }
 
         long amount = jdbc.sql("SELECT amount FROM entries WHERE id = :id")
@@ -114,7 +117,9 @@ class ImmutabilityTest {
             assertRefused(
                     owner, "UPDATE statement_lines SET amount = 1 WHERE id = ?", lineId, "UPDATE on statement_lines");
             assertRefused(owner, "DELETE FROM statement_lines WHERE id = ?", lineId, "DELETE on statement_lines");
-            assertRefused(owner, "TRUNCATE statement_lines", null, "TRUNCATE on statement_lines");
+            assertRefused(
+                    owner, "TRUNCATE statement_lines", null, "cannot truncate a table referenced in a foreign key");
+            assertRefused(owner, "TRUNCATE statement_lines CASCADE", null, "TRUNCATE on statement_lines");
             assertRefused(
                     owner, "UPDATE statements SET filename = 'x' WHERE id = ?", statementId, "UPDATE on statements");
             assertRefused(owner, "DELETE FROM statements WHERE id = ?", statementId, "DELETE on statements");

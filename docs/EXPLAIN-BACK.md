@@ -371,3 +371,24 @@ change task with AI off.
    the same as a dead server: here the OS closes the TCP connection to Postgres, as in real life.</details>
 5. Break question: move `crashPoints.afterEntriesBeforeCommit()` to after the transaction (afterCommit). Which test goes red?
    <details><summary>Answer</summary>`CrashIT.T4_crashBeforeCommitLeavesNoTrace` (the transfer would be saved).</details>
+
+## M5 Statement upload and exact matching
+
+1. A bank sends a file where one row says `1500.00`. Why reject the whole file instead of saving the other rows?
+   <details><summary>Answer</summary>Half a statement reconciles wrongly: the missing line would show up as
+   MISSING_AT_BANK for a deposit the bank did receive. All or nothing, with every bad line listed.</details>
+2. Why is the EXACT step O(n + m) and not O(n x m)?
+   <details><summary>Answer</summary>Entries go into a HashMap keyed by (normalized reference, amount) once (m);
+   each line then does one lookup (n). Comparing every line with every entry would be n x m.</details>
+3. Two bank lines have the same reference and amount, and there is only one entry. What happens?
+   <details><summary>Answer</summary>The first line (by id) takes the entry; the second goes on to later steps
+   and, if nothing else fits, becomes a break (a duplicate bank line). Never silently dropped.</details>
+4. Why do `matches` and `match_entries` use PARTIAL unique indexes?
+   <details><summary>Answer</summary>A rejected suggestion stays as history, but its line and entry must be
+   free to match again. `WHERE status <> 'REJECTED'` / `WHERE NOT released` makes uniqueness apply only to live rows.</details>
+5. Why an advisory lock around a reconciliation run?
+   <details><summary>Answer</summary>Two runs could both see the same entry as unmatched and both try to use it;
+   the unique index would fail one of them half-way. The lock makes the second wait, then it sees the first's result.</details>
+6. Break question: remove `if (ref.isEmpty()) continue;` from EXACT. Which test goes red, and why is it a real bug?
+   <details><summary>Answer</summary>`ExactMatchTest.emptyReferencesAndOppositeDirectionsNeverMatchExactly`: every
+   line without a reference would "exactly" match any entry without one of the same amount: a guess, not evidence.</details>
