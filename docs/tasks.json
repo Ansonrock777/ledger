@@ -318,9 +318,9 @@
         "./mvnw verify green"
       ],
       "tests": ["T7_randomOperationsKeepBalancesConsistent"],
-      "status": "todo",
+      "status": "done",
       "passes": false,
-      "notes": ""
+      "notes": "PR feat/M4.5-integrity-t7; D-037. passes=false only until the breaks_open gauge lands with the breaks table (M7.2)."
     },
     {
       "id": "M4.6",

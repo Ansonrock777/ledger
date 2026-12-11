@@ -145,8 +145,11 @@ class SecurityTest {
     void userOnAStaffEndpointIs403() throws Exception {
         mvc.perform(get("/admin/integrity").with(fixtures.asOwnerOf(fixtures.newUserAccount())))
                 .andExpect(status().isForbidden());
-        // STAFF passes the role check (the endpoint itself arrives in M4.5, so 404 for now).
-        mvc.perform(get("/admin/integrity").with(fixtures.asStaff())).andExpect(status().isNotFound());
+        mvc.perform(get("/admin/integrity").with(fixtures.asStaff())).andExpect(status().isOk());
+        // Metrics (M4.5) are STAFF-only too.
+        mvc.perform(get("/actuator/metrics").with(fixtures.asOwnerOf(fixtures.newUserAccount())))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
     }
 
     // ---------- authorisation: ownership (BOLA / IDOR) ----------

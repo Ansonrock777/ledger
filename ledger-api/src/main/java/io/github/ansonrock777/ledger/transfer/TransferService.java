@@ -4,12 +4,16 @@ import io.github.ansonrock777.ledger.account.AccountRepository.Account;
 import io.github.ansonrock777.ledger.audit.AuditLog;
 import io.github.ansonrock777.ledger.common.ApiProblem;
 import io.github.ansonrock777.ledger.transfer.TransferRepository.StoredKey;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -31,11 +35,17 @@ public class TransferService {
     private final TransferRepository repo;
     private final AuditLog audit;
     private final TransactionTemplate tx;
+    private final MeterRegistry meters;
+    private final Counter replays;
 
-    TransferService(TransferRepository repo, AuditLog audit, TransactionTemplate tx) {
+    TransferService(TransferRepository repo, AuditLog audit, TransactionTemplate tx, MeterRegistry meters) {
         this.repo = repo;
         this.audit = audit;
         this.tx = tx;
+        this.meters = meters;
+        this.replays = Counter.builder("idempotent_replays")
+                .description("Requests answered from a stored result (same Idempotency-Key, same request)")
+                .register(meters);
     }
 
     @Transactional
@@ -69,9 +79,21 @@ public class TransferService {
                 throw ApiProblem.conflict(
                         "This Idempotency-Key was already used for a different request. Use a new key.");
             }
+            replays.increment();
             return new PostResult(loaded(stored.transferId()), true);
         }
         long transferId = inserted.get();
+        // Counted only once the COMMIT succeeded: a rolled-back posting moved no money.
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                Counter.builder("transfers_posted")
+                        .description("Postings committed, by kind")
+                        .tag("kind", p.kind())
+                        .register(meters)
+                        .increment();
+            }
+        });
 
         // Audit trail for staff postings, in this same transaction. Written before the checks below
         // on purpose: if one of them fails, the audit row rolls back with everything else.

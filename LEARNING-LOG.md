@@ -12,7 +12,7 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Idempotency keys and request hashing · explained · 2026-12-11 · M2.2
 - Row locks, SELECT ... FOR UPDATE, lost update, isolation levels · explained · 2026-12-11 · M3.1
 - Deadlocks and lock ordering · explained · 2026-12-11 · M3.2
-- Cached vs derived balance · not started · — · M4.5
+- Cached vs derived balance · explained · 2026-12-11 · M4.5
 - Hot account contention · not started · — · M9.1
 - As-of balance and B-tree indexes · explained · 2026-12-11 · M4.4
 - Audit trail · explained · 2026-12-11 · M4.2
@@ -20,7 +20,7 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Reconciliation and the five break types · not started · — · M5 to M7
 - Concurrency testing (ExecutorService, CountDownLatch/CyclicBarrier) · explained · 2026-12-11 · M3
 - Crash testing · not started · — · M4.6
-- Observability basics · not started · — · M4.5
+- Observability basics · explained · 2026-12-11 · M4.5
 
 ## DSA concepts
 

@@ -33,8 +33,8 @@ management:
   endpoints:
     web:
       exposure:
-        # Only health is public; metrics come in M4.5, behind STAFF.
-        include: health
+        # health is public; metrics are STAFF-only (SecurityConfig). Nothing else is exposed (env would show secrets).
+        include: health, metrics
 
 ---
 # Dev database (Docker Compose). Never active in tests: tests use the "test" profile and
