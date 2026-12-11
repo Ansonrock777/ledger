@@ -94,6 +94,8 @@ class HistoryApiTest {
         entries(asha, "limit=abc").andExpect(status().isBadRequest());
         balance(asha, "yesterday").andExpect(status().isBadRequest());
         balance(asha, "2026-13-01").andExpect(status().isBadRequest());
+        balance(asha, "+300000-01-01T00:00:00Z").andExpect(status().isBadRequest());
+        balance(asha, "-10000-01-01T00:00:00Z").andExpect(status().isBadRequest());
         mvc.perform(get("/accounts/%d/balance".formatted(asha)).with(fixtures.asOwnerOf(asha)))
                 .andExpect(status().isBadRequest());
     }

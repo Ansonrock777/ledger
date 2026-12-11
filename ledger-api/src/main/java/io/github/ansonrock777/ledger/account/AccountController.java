@@ -10,6 +10,7 @@ import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -122,7 +123,13 @@ class AccountController {
                         .toInstant()
                         .minus(1, ChronoUnit.MICROS);
             }
-            return Instant.parse(at);
+            Instant instant = Instant.parse(at);
+            // Java accepts years Postgres cannot store (+300000-01-01T00:00:00Z): that is bad input, not a 500.
+            int year = instant.atOffset(ZoneOffset.UTC).getYear();
+            if (year < 1 || year > 9999) {
+                throw new DateTimeParseException("year out of range", at, 0);
+            }
+            return instant;
         } catch (DateTimeParseException e) {
             throw ApiProblem.badRequest(
                     "at must be an ISO-8601 instant like 2026-12-11T10:00:00Z or a date like 2026-12-11.");
