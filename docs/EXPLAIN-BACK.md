@@ -205,3 +205,45 @@ change task with AI off.
    <details><summary>Answer</summary>Whitespace or field order would change raw bytes and turn a
    true retry into a 409 (test `jsonWhitespaceAndFieldOrderDoNotChangeTheRequestHash`).</details>
 5. Change task: include the memo in the hash. Which existing test changes meaning?
+
+## M3.1 Lost update, red then green
+
+1. Draw the lost update with two transfers of 100 from Asha (balance 5,000).
+   <details><summary>Answer</summary>
+   T1 reads 5,000 · T2 reads 5,000 · T1 writes 4,900 · T2 writes 4,900 → 200 left Asha but her
+   balance dropped by 100. Here the unique (account_id, seq) index caught it first (both took
+   seq n+1), so the second failed instead of silently overwriting.</details>
+2. What exactly does `FOR UPDATE` change?
+   <details><summary>Answer</summary>The SELECT takes a row lock held until COMMIT. T2's SELECT
+   waits for T1 to commit, then reads 4,900.</details>
+3. Why is READ COMMITTED enough here?
+   <details><summary>Answer</summary>Everything the decision needs (balance, entry_seq) is read
+   under the row lock, after earlier writers committed; nobody can change those rows until we commit.</details>
+4. Predict T2: 100 transfers of 100 paise at once from 5,000. How many succeed?
+   <details><summary>Answer</summary>Exactly 50; 50 get 422; final balance 0.</details>
+
+## M3.2 Deadlock, red then green
+
+1. Draw the deadlock as text.
+   <details><summary>Answer</summary>
+   ```
+   T1 (A->B): lock A ✔ ........ wants B ⏳ (T2 holds B)
+   T2 (B->A): lock B ✔ ........ wants A ⏳ (T1 holds A)
+   ```
+   Each waits for the other forever; after deadlock_timeout (1 s) Postgres kills one: 40P01.</details>
+2. How does sorting break the cycle?
+   <details><summary>Answer</summary>Both lock the smaller id first. T2 (B->A) also asks for A
+   first, so it waits before holding anything; T1 finishes, T2 continues. A cycle needs someone to
+   hold a "bigger" lock while waiting for a "smaller" one, which sorted order never does. Same for
+   the 3-account cycle A->B->C->A.</details>
+3. Why can 10 identical requests at once (same key) still move money only once?
+   <details><summary>Answer</summary>INSERT ... ON CONFLICT on the same key waits on the unique
+   index until the first transaction commits, then sees the row and replays it (T1 concurrent).</details>
+4. Break question: name an input that makes sorted locking slow (not wrong).
+   <details><summary>Answer</summary>Many transfers on one hot account (e.g. every deposit uses
+   OUTSIDE): they all queue on that row lock (measured in M9.1).</details>
+
+## M3.3 Locking ADR
+
+1. Defend pessimistic sorted locks against optimistic versions and SERIALIZABLE in 2 minutes
+   (docs/adr/0001-locking-strategy.md).

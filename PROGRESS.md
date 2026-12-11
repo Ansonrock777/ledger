@@ -2,6 +2,18 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 6 · Milestone M3 (M3.1 lost update, M3.2 deadlock, M3.3 ADR) · done (PR)
+Done: branch feat/M3-locking-concurrency. support/Race (N platform threads released together by a CountDownLatch); LedgerFixtures.ownerOf + accountProblems (balance = sum of entries = last balance_after, seq 1..n, no negative USER entry). ConcurrencyTest: T2, T3, T1 concurrent. TransferRepository.readAccounts: ORDER BY id FOR UPDATE. ADR-0001.
+Red runs (kept on purpose, README material):
+- M3.1, no lock, T2: `DuplicateKeyException ... duplicate key value violates unique constraint "entries_account_seq" Detail: Key (account_id, seq)=(2, 15) already exists.` (and (2, 7), ...). Two transfers read the same entry_seq/balance; only the unique index stopped the lost update.
+- M3.2, FOR UPDATE in argument order, T3 (120 transfers A->B, B->A, B->C, C->A): 75 x `PessimisticLockingFailureException: ERROR: deadlock detected` (`Process 90 waits for ... lock on tuple (0,94) ...; blocked by process 86`), 38 s.
+Green: sorted locks -> ConcurrencyTest 3/3 in 8 s. Full verify: Tests run: 76, Failures: 0.
+Decisions: D-032; ADR-0001.
+Learning: row locks, deadlocks, concurrency testing = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: M3.3 passes=false only because "Anson has read the ADR" is his own step (D-019).
+Next: M4.1 login and authorisation.
+Open questions for Anson: none.
+
 ## 2026-12-11 · Session 5 · Milestone M2 (M2.1 transfer path, M2.2 idempotency) · done (PR)
 Done: branch feat/M2-transfers-idempotency. common/ApiProblem + ApiExceptionHandler (ProblemDetail, generic 500, field errors map, safe JSON-parse messages); strict Jackson + no error internals in application.yml; spring-boot-starter-validation. account/AccountRepository + AccountController (POST/GET /accounts). transfer/Posting, RequestHash, TransferRepository (all SQL visible), TransferService (6.1 steps 2-11 with ON CONFLICT idempotency), TransferController (POST /transfers, Idempotency-Key, 201/200+Idempotent-Replayed). Accounts are read WITHOUT a row lock on purpose: M3.1 shows the lost update first.
 Checks: spotless:check ok; verify BUILD SUCCESS, Tests run: 73, Failures: 0 (new: TransferApiTest 14 incl. T1_sameRequestTenTimesMovesMoneyOnce, RequestHashTest 3).

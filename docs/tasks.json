@@ -196,9 +196,9 @@
         "./mvnw verify green"
       ],
       "tests": ["T2_hundredConcurrentTransfersFiftySucceed"],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. Red: T2 with no row lock -> DuplicateKeyException on entries_account_seq (Key (account_id, seq)=(2, 15) already exists; several). Green: SELECT ... FOR UPDATE. Output kept in PROGRESS.md. support/Race, LedgerFixtures.accountProblems."
     },
     {
       "id": "M3.2",
@@ -214,9 +214,9 @@
         "./mvnw verify green"
       ],
       "tests": ["T3_opposingAndCyclicTransfersNeverDeadlock", "T1_sameRequestTenTimesConcurrentlyMovesMoneyOnce"],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. Red: FOR UPDATE in argument order -> 75 'deadlock detected' (40P01) in 120 mixed transfers, 38 s. Green: one statement WHERE id IN (...) ORDER BY id FOR UPDATE; T3 and T1 concurrent variant pass, 8 s. Deadlock drawing in docs/EXPLAIN-BACK.md."
     },
     {
       "id": "M3.3",
@@ -229,9 +229,9 @@
         "Anson has read it and can defend the choice in 2 minutes"
       ],
       "tests": [],
-      "status": "todo",
+      "status": "done",
       "passes": false,
-      "notes": ""
+      "notes": "Done 2026-12-11. docs/adr/0001-locking-strategy.md (pessimistic sorted locks vs optimistic version vs SERIALIZABLE). 'Anson has read it' is his step (D-019: study after the build)."
     },
     {
       "id": "M4.1",

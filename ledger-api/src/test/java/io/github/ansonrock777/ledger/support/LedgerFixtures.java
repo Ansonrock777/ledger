@@ -137,6 +137,65 @@ public class LedgerFixtures {
         return id;
     }
 
+    /** The user who owns an account (needed as initiated_by when calling the service directly). */
+    public long ownerOf(long accountId) {
+        return jdbc.sql("SELECT owner_user_id FROM accounts WHERE id = :id")
+                .param("id", accountId)
+                .query(Long.class)
+                .single();
+    }
+
+    /**
+     * Problems with one account's books, or an empty list: cached balance must equal the sum of its
+     * entries and the last balance_after; entry numbers must run 1..n with no gap; no USER entry
+     * may leave a negative balance.
+     */
+    public List<String> accountProblems(long accountId) {
+        record Books(
+                long balance,
+                long entrySeq,
+                String type,
+                long sum,
+                long count,
+                long maxSeq,
+                Long lastAfter,
+                long negatives) {}
+        Books b = jdbc.sql("""
+                        SELECT a.balance, a.entry_seq, a.type,
+                               coalesce(sum(e.amount), 0) AS sum, count(e.id) AS count, coalesce(max(e.seq), 0) AS max_seq,
+                               (SELECT balance_after FROM entries WHERE account_id = a.id ORDER BY seq DESC LIMIT 1) AS last_after,
+                               count(*) FILTER (WHERE e.balance_after < 0) AS negatives
+                        FROM accounts a LEFT JOIN entries e ON e.account_id = a.id
+                        WHERE a.id = :id
+                        GROUP BY a.id
+                        """)
+                .param("id", accountId)
+                .query((rs, n) -> new Books(
+                        rs.getLong("balance"),
+                        rs.getLong("entry_seq"),
+                        rs.getString("type"),
+                        rs.getLong("sum"),
+                        rs.getLong("count"),
+                        rs.getLong("max_seq"),
+                        (Long) rs.getObject("last_after"),
+                        rs.getLong("negatives")))
+                .single();
+        List<String> problems = new java.util.ArrayList<>();
+        if (b.balance() != b.sum()) {
+            problems.add("balance %d != sum of entries %d".formatted(b.balance(), b.sum()));
+        }
+        if (b.lastAfter() != null && b.lastAfter() != b.balance()) {
+            problems.add("last balance_after %d != balance %d".formatted(b.lastAfter(), b.balance()));
+        }
+        if (b.count() != b.maxSeq() || b.entrySeq() != b.count()) {
+            problems.add("entries %d, max seq %d, entry_seq %d".formatted(b.count(), b.maxSeq(), b.entrySeq()));
+        }
+        if (b.type().equals("USER") && b.negatives() > 0) {
+            problems.add("%d entries left a negative balance".formatted(b.negatives()));
+        }
+        return problems;
+    }
+
     public static String sha256Hex(String s) {
         try {
             return HexFormat.of()

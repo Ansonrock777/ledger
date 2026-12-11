@@ -56,13 +56,21 @@ class TransferRepository {
     }
 
     /**
-     * Reads both accounts. M2 version: a plain read with NO row lock. Two concurrent transfers can
-     * both read the same balance and both write "balance - amount" (lost update). M3.1 fixes this.
+     * Locks and reads both accounts (BUILD-PROMPT 6.1 step 6).
+     *
+     * <p>FOR UPDATE (M3.1): a second transaction that wants the same row waits until the first
+     * commits, then reads the NEW balance, so no update is lost (T2).
+     *
+     * <p>ORDER BY id (M3.2): every transaction locks the smaller id first. Locking in argument order
+     * deadlocked when A->B and B->A ran together (each held one row and waited for the other: 75
+     * "deadlock detected" errors in 120 transfers). With one global order, a cycle cannot form (T3).
      */
     List<Account> readAccounts(long a, long b) {
         return jdbc.sql("""
                         SELECT id, owner_user_id, type, balance, entry_seq, created_at
                         FROM accounts WHERE id IN (:a, :b)
+                        ORDER BY id
+                        FOR UPDATE
                         """)
                 .param("a", a)
                 .param("b", b)
