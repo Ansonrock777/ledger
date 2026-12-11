@@ -36,11 +36,11 @@ docker compose down                        # stop and remove the container, KEEP
 docker compose down -v                     # stop and DELETE the data volume (all dev data lost)
 ```
 
-Helper scripts in `scripts/`: `db-up.ps1` (start and wait for healthy), `db-down.ps1`,
+Helper scripts in `scripts/`: `db-up.ps1` (start, wait for healthy, check the roles exist), `db-down.ps1`,
 `db-reset.ps1` (wipes data, asks you to type `wipe`), `db-psql.ps1 [-As app]`.
 
 Postgres listens on `localhost:5433` (not 5432, so it never clashes with a local install).
-Two roles: `ledger_owner` runs migrations and owns tables; `ledger_app` is what the API uses
+Two roles: `ledger_owner` (superuser) runs migrations and owns tables; `ledger_app` is what the API uses
 and can only SELECT and INSERT (UPDATE on a few tables later; never DELETE).
 `db/init/` runs only on the first start with an empty volume.
 

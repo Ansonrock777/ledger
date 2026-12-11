@@ -53,8 +53,8 @@
       ],
       "tests": [],
       "status": "done",
-      "passes": true,
-      "notes": "Done 2026-12-11. postgres:18 (D-016), .env only (D-017), init script hides role password from logs (D-018). UPDATE check used a scratch table; real entries check in M1.2/T5. Explain-back questions in docs/EXPLAIN-BACK.md. Live db-reset run left for Anson."
+      "passes": false,
+      "notes": "Done 2026-12-11. postgres:18 (D-016), .env only (D-017), init script hides role password from logs (D-018). passes=false on purpose: 'run with Anson' and 'explain-back done' were replaced by docs/EXPLAIN-BACK.md (D-019), and the 7A.5 items 'app connects as ledger_app' and 'UPDATE entries fails' land in M0.3 and M1.2 (T5). db-reset tested on a throwaway stack (cancel and wipe)."
     },
     {
       "id": "M0.3",

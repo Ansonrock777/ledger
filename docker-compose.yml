@@ -15,15 +15,17 @@ services:
       - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       # Named volume keeps the data across restarts. The Postgres 18 image keeps its
-      # data dir under /var/lib/postgresql (mounting .../data is the old layout).
+      # data dir under /var/lib/postgresql (a mount at .../data makes the 18 image refuse to start).
       - ledger-pgdata:/var/lib/postgresql
       # Scripts here run once, on the first start of an empty volume.
       - ./db/init:/docker-entrypoint-initdb.d:ro
     # Shows schema changes and lock waits in the logs; useful in M3.
     command: ["postgres", "-c", "log_statement=ddl", "-c", "log_lock_waits=on"]
-    # Marks the container "healthy" once Postgres accepts connections ($$ = expanded inside the container).
+    # "healthy" once Postgres accepts TCP connections ($$ = expanded inside the container).
+    # -h 127.0.0.1 matters: on a first start the image runs db/init on a temporary
+    # socket-only server, and a socket check would pass before init has finished.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10

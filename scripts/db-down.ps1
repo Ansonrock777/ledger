@@ -1,7 +1,6 @@
 # Stops and removes the dev Postgres container; the data volume is kept.
 # Plain command it wraps: docker compose down
-$ErrorActionPreference = 'Stop'
-Push-Location "$PSScriptRoot\.."
+Push-Location "$PSScriptRoot\.." -ErrorAction Stop
 try {
     docker compose down
     if ($LASTEXITCODE -ne 0) { throw "docker compose down failed (exit $LASTEXITCODE)" }
