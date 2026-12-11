@@ -30,3 +30,9 @@ spring:
   flyway:
     user: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+
+# Demo users (asha, ravi = USER; staff = STAFF) seeded at start-up; skipped if blank.
+ledger:
+  seed:
+    user-password: ${LEDGER_SEED_USER_PASSWORD:}
+    staff-password: ${LEDGER_SEED_STAFF_PASSWORD:}
