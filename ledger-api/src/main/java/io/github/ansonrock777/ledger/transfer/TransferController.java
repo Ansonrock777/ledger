@@ -14,6 +14,7 @@ import java.net.URI;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -109,6 +110,15 @@ class TransferController {
                 request.bankReference(),
                 request.memo(),
                 null)));
+    }
+
+    // STAFF only: enforced in SecurityConfig by URL.
+    @PostMapping("/transfers/{id}/reverse")
+    ResponseEntity<TransferView> reverse(
+            @AuthenticationPrincipal LedgerUser me,
+            @RequestHeader(IDEMPOTENCY_KEY) String idempotencyKey,
+            @PathVariable long id) {
+        return respond(transfers.reverse(id, me.id(), checkedKey(idempotencyKey)));
     }
 
     static String checkedKey(String key) {

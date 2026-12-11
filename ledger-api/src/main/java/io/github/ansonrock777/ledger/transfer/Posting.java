@@ -16,6 +16,6 @@ public record Posting(
         Long reversesTransferId) {
 
     String requestHash() {
-        return RequestHash.of(kind, fromAccountId, toAccountId, amountPaise, bankReference);
+        return RequestHash.of(kind, fromAccountId, toAccountId, amountPaise, bankReference, reversesTransferId);
     }
 }

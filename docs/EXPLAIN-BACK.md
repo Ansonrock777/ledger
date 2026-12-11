@@ -288,3 +288,22 @@ change task with AI off.
    OUTSIDE's row lock: all deposits/withdrawals queue behind each other (hot account). Measured in M9.1.</details>
 5. Break question: delete the `/deposits` rule in `SecurityConfig`. Which test goes red?
    <details><summary>Answer</summary>`DepositWithdrawalTest.usersCannotDepositOrWithdrawEvenIntoTheirOwnAccount`.</details>
+
+## M4.3 Reversal
+
+1. Why do we post a new REVERSAL instead of deleting or editing the original transfer?
+   <details><summary>Answer</summary>History is append-only (triggers + no UPDATE/DELETE grant): the
+   books must show what happened and when. A reversal is a new, opposite movement; both stay visible,
+   and as-of balances before the reversal are still correct.</details>
+2. Ten staff members press "reverse" at the same moment with ten different keys. What stops ten reversals?
+   <details><summary>Answer</summary>The unique index on `reverses_transfer_id`. The second INSERT waits
+   on the index until the first commits, then fails with a unique violation, which we answer with 409.</details>
+3. Why is there no "already reversed?" SELECT before the insert?
+   <details><summary>Answer</summary>Two requests can both see "no" and both continue (check-then-act race);
+   and a same-key retry must be a 200 replay, which a pre-check would wrongly turn into a 409.</details>
+4. Ravi received 4,000 and spent 3,000. Why is the reversal refused instead of leaving Ravi at -3,000?
+   <details><summary>Answer</summary>USER balances may never go negative (CHECK on accounts): a negative
+   balance is money the bank lent without a decision. Staff must sort it out another way.</details>
+5. Break question: remove `|r<id>` from the reversal request hash. Which test goes red?
+   <details><summary>Answer</summary>`ReversalTest.sameKeyForADifferentReversalIs409NotAWrongReplay`
+   (and `RequestHashTest.aReversalHashAlsoNamesTheReversedTransferAndOtherKindsAreUnchanged`).</details>

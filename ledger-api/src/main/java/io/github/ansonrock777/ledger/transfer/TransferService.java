@@ -6,8 +6,11 @@ import io.github.ansonrock777.ledger.common.ApiProblem;
 import io.github.ansonrock777.ledger.transfer.TransferRepository.StoredKey;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Posts money movements (BUILD-PROMPT 6.1). One database transaction per posting: either the
@@ -23,12 +26,16 @@ public class TransferService {
     record AuditDetail(
             long fromAccountId, long toAccountId, long amountPaise, String bankReference, Long reversesTransferId) {}
 
+    static final String ALREADY_REVERSED = "Already reversed";
+
     private final TransferRepository repo;
     private final AuditLog audit;
+    private final TransactionTemplate tx;
 
-    TransferService(TransferRepository repo, AuditLog audit) {
+    TransferService(TransferRepository repo, AuditLog audit, TransactionTemplate tx) {
         this.repo = repo;
         this.audit = audit;
+        this.tx = tx;
     }
 
     @Transactional
@@ -42,7 +49,20 @@ public class TransferService {
         }
 
         // Steps 4-5: idempotency. The unique (initiated_by, idempotency_key) index decides.
-        Optional<Long> inserted = repo.insertIfNewKey(p);
+        Optional<Long> inserted;
+        try {
+            inserted = repo.insertIfNewKey(p);
+        } catch (DuplicateKeyException e) {
+            // Only the reverse-once index can fire here (the idempotency index is ON CONFLICT). A
+            // concurrent reversal with another key waits on that index, then lands here: 409.
+            if (p.reversesTransferId() != null && String.valueOf(e.getMessage()).contains("transfers_reverse_once")) {
+                throw new ApiProblem(
+                        HttpStatus.CONFLICT,
+                        ALREADY_REVERSED,
+                        "Transfer %d has already been reversed.".formatted(p.reversesTransferId()));
+            }
+            throw e;
+        }
         if (inserted.isEmpty()) {
             StoredKey stored = repo.findByKey(p.initiatedBy(), p.idempotencyKey());
             if (!stored.requestHash().equals(p.requestHash())) {
@@ -93,6 +113,48 @@ public class TransferService {
 
         // Step 10 happens when this method returns: COMMIT, and the deferred zero-sum check runs.
         return new PostResult(loaded(transferId), false);
+    }
+
+    /**
+     * Undoes a TRANSFER with a new REVERSAL (BUILD-PROMPT 6.2): the money goes back from the receiver
+     * to the sender. History is never edited. Once only (unique index), and only if the receiver
+     * still has the money (the normal funds check).
+     *
+     * <p>Not @Transactional itself: the posting runs in its own transaction (tx.execute), so that
+     * after a reverse-once 409 a NEW transaction can look the key up (the failed one is aborted).
+     */
+    public PostResult reverse(long transferId, long staffUserId, String idempotencyKey) {
+        TransferView original = repo.load(transferId)
+                .orElseThrow(() -> ApiProblem.notFound("Transfer %d does not exist.".formatted(transferId)));
+        if (!original.kind().equals("TRANSFER")) {
+            throw ApiProblem.unprocessable(
+                    "Cannot reverse",
+                    "Only a TRANSFER can be reversed; transfer %d is a %s.".formatted(transferId, original.kind()));
+        }
+        Posting reversal = new Posting(
+                "REVERSAL",
+                original.toAccountId(),
+                original.fromAccountId(),
+                original.amountPaise(),
+                staffUserId,
+                idempotencyKey,
+                null,
+                null,
+                transferId);
+        try {
+            return tx.execute(status -> post(reversal));
+        } catch (ApiProblem e) {
+            if (!e.title().equals(ALREADY_REVERSED)) {
+                throw e;
+            }
+            // Two requests with the SAME key in the same instant can both pass the idempotency
+            // check before either inserts; the loser then trips the reverse-once index. It is a
+            // retry of the winner, so answer it as a replay (T1), not a 409.
+            return tx.execute(status -> repo.findKey(staffUserId, idempotencyKey)
+                    .filter(stored -> stored.requestHash().equals(reversal.requestHash()))
+                    .map(stored -> new PostResult(loaded(stored.transferId()), true))
+                    .orElseThrow(() -> e));
+        }
     }
 
     private TransferView loaded(long transferId) {

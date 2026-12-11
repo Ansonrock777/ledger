@@ -35,7 +35,7 @@ class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/admin/**")
                         .hasRole("STAFF")
-                        .requestMatchers(HttpMethod.POST, "/deposits", "/withdrawals")
+                        .requestMatchers(HttpMethod.POST, "/deposits", "/withdrawals", "/transfers/*/reverse")
                         .hasRole("STAFF")
                         .anyRequest()
                         .authenticated())

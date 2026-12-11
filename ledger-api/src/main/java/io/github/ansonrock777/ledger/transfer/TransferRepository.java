@@ -48,11 +48,16 @@ class TransferRepository {
     }
 
     StoredKey findByKey(long initiatedBy, String idempotencyKey) {
+        return findKey(initiatedBy, idempotencyKey)
+                .orElseThrow(() -> new IllegalStateException("idempotency key vanished after ON CONFLICT"));
+    }
+
+    Optional<StoredKey> findKey(long initiatedBy, String idempotencyKey) {
         return jdbc.sql("SELECT id, request_hash FROM transfers WHERE initiated_by = :by AND idempotency_key = :key")
                 .param("by", initiatedBy)
                 .param("key", idempotencyKey)
                 .query((rs, n) -> new StoredKey(rs.getLong("id"), rs.getString("request_hash")))
-                .single();
+                .optional();
     }
 
     /**
