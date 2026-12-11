@@ -15,7 +15,7 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Cached vs derived balance · not started · — · M4.5
 - Hot account contention · not started · — · M9.1
 - As-of balance and B-tree indexes · not started · — · M4.4
-- Audit trail · not started · — · M4.2
+- Audit trail · explained · 2026-12-11 · M4.2
 - Authentication vs authorisation, BOLA/IDOR · explained · 2026-12-11 · M4.1
 - Reconciliation and the five break types · not started · — · M5 to M7
 - Concurrency testing (ExecutorService, CountDownLatch/CyclicBarrier) · explained · 2026-12-11 · M3

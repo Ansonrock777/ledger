@@ -1,6 +1,7 @@
 package io.github.ansonrock777.ledger.transfer;
 
 import io.github.ansonrock777.ledger.account.AccountRepository.Account;
+import io.github.ansonrock777.ledger.audit.AuditLog;
 import io.github.ansonrock777.ledger.common.ApiProblem;
 import io.github.ansonrock777.ledger.transfer.TransferRepository.StoredKey;
 import java.util.List;
@@ -18,10 +19,16 @@ public class TransferService {
     /** The posted (or replayed) transfer; {@code replayed} is true for a repeat of an earlier request. */
     public record PostResult(TransferView transfer, boolean replayed) {}
 
-    private final TransferRepository repo;
+    /** What the audit row says about a staff posting (stored as JSON). */
+    record AuditDetail(
+            long fromAccountId, long toAccountId, long amountPaise, String bankReference, Long reversesTransferId) {}
 
-    TransferService(TransferRepository repo) {
+    private final TransferRepository repo;
+    private final AuditLog audit;
+
+    TransferService(TransferRepository repo, AuditLog audit) {
         this.repo = repo;
+        this.audit = audit;
     }
 
     @Transactional
@@ -45,6 +52,23 @@ public class TransferService {
             return new PostResult(loaded(stored.transferId()), true);
         }
         long transferId = inserted.get();
+
+        // Audit trail for staff postings, in this same transaction. Written before the checks below
+        // on purpose: if one of them fails, the audit row rolls back with everything else.
+        // (Keep it here: DepositWithdrawalTest.failedWithdrawalRollsBackItsAuditRowWithEverythingElse relies on it.)
+        if (!p.kind().equals("TRANSFER")) {
+            audit.record(
+                    p.initiatedBy(),
+                    p.kind(),
+                    "transfer",
+                    transferId,
+                    new AuditDetail(
+                            p.fromAccountId(),
+                            p.toAccountId(),
+                            p.amountPaise(),
+                            p.bankReference(),
+                            p.reversesTransferId()));
+        }
 
         // Step 6: read both accounts (no lock yet: see TransferRepository.readAccounts).
         List<Account> rows = repo.readAccounts(p.fromAccountId(), p.toAccountId());

@@ -123,8 +123,28 @@ class ImmutabilityTest {
     }
 
     @Test
+    void auditLogIsAppendOnlyToo() throws SQLException {
+        long auditId = jdbc.sql("""
+                        INSERT INTO audit_log (actor_user_id, action, entity, entity_id)
+                        VALUES (:by, 'T5', 'transfer', 0) RETURNING id
+                        """)
+                .param("by", fixtures.staffUserId())
+                .query(Long.class)
+                .single();
+        try (Connection app = PostgresTestDatabase.connectAsApp(postgres)) {
+            assertRefused(app, "UPDATE audit_log SET action = 'x' WHERE id = ?", auditId, "permission denied");
+            assertRefused(app, "DELETE FROM audit_log WHERE id = ?", auditId, "permission denied");
+        }
+        try (Connection owner = PostgresTestDatabase.connectAsOwner(postgres)) {
+            assertRefused(owner, "UPDATE audit_log SET action = 'x' WHERE id = ?", auditId, "UPDATE on audit_log");
+            assertRefused(owner, "DELETE FROM audit_log WHERE id = ?", auditId, "DELETE on audit_log");
+            assertRefused(owner, "TRUNCATE audit_log", null, "TRUNCATE on audit_log");
+        }
+    }
+
+    @Test
     void appRoleHasOnlySelectAndInsertOnLedgerTables() {
-        for (String table : List.of("transfers", "entries", "statements", "statement_lines")) {
+        for (String table : List.of("transfers", "entries", "statements", "statement_lines", "audit_log")) {
             for (String privilege : List.of("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE")) {
                 boolean has = jdbc.sql("SELECT has_table_privilege('ledger_app', :t, :p)")
                         .param("t", table)

@@ -269,3 +269,22 @@ change task with AI off.
    an audit row (M4.2).</details>
 5. Break question: remove the ownership check in `TransferController`. Which test goes red?
    <details><summary>Answer</summary>`SecurityTest.userMovingSomeoneElsesMoneyIs403AndNothingMoves`.</details>
+
+## M4.2 Deposits, withdrawals, audit log
+
+1. Why must the audit row be written in the same transaction as the deposit, and not after it?
+   <details><summary>Answer</summary>Then they commit or roll back together: a deposit can never
+   exist without its audit row, and a failed deposit never leaves an audit row claiming it happened.
+   An "after commit" write could crash in between.</details>
+2. The audit row is inserted before the funds check. Why on purpose?
+   <details><summary>Answer</summary>So `failedWithdrawalRollsBackItsAuditRowWithEverythingElse`
+   really proves the rollback. If it were written after the check, a failed action would never write
+   it and the test would pass even with a broken transaction.</details>
+3. What does `Propagation.MANDATORY` on `AuditLog.record` protect against?
+   <details><summary>Answer</summary>A caller without a transaction: the audit row would commit on
+   its own (autocommit) and could disagree with the action. MANDATORY throws instead.</details>
+4. Why does every deposit and withdrawal lock the same OUTSIDE row, and what does that cost?
+   <details><summary>Answer</summary>Each one changes OUTSIDE's balance and entry_seq, so it takes
+   OUTSIDE's row lock: all deposits/withdrawals queue behind each other (hot account). Measured in M9.1.</details>
+5. Break question: delete the `/deposits` rule in `SecurityConfig`. Which test goes red?
+   <details><summary>Answer</summary>`DepositWithdrawalTest.usersCannotDepositOrWithdrawEvenIntoTheirOwnAccount`.</details>

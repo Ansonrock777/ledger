@@ -6,6 +6,7 @@ import io.github.ansonrock777.ledger.common.ApiProblem;
 import io.github.ansonrock777.ledger.security.LedgerUser;
 import io.github.ansonrock777.ledger.transfer.TransferService.PostResult;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -28,6 +29,13 @@ class TransferController {
             @NotNull @Positive Long fromAccountId,
             @NotNull @Positive Long toAccountId,
             @NotNull @Positive Long amountPaise,
+            @Size(max = 140) String memo) {}
+
+    /** Deposit (money in from the bank) or withdrawal (money out to the bank). STAFF only. */
+    record BankMoveRequest(
+            @NotNull @Positive Long accountId,
+            @NotNull @Positive Long amountPaise,
+            @NotBlank @Size(max = 140) String bankReference,
             @Size(max = 140) String memo) {}
 
     private final TransferService transfers;
@@ -66,6 +74,41 @@ class TransferController {
                 request.memo(),
                 null));
         return respond(result);
+    }
+
+    // STAFF only: enforced in SecurityConfig by URL. Money crosses the app's border through OUTSIDE.
+    @PostMapping("/deposits")
+    ResponseEntity<TransferView> deposit(
+            @AuthenticationPrincipal LedgerUser me,
+            @RequestHeader(IDEMPOTENCY_KEY) String idempotencyKey,
+            @Valid @RequestBody BankMoveRequest request) {
+        return respond(transfers.post(new Posting(
+                "DEPOSIT",
+                accounts.outsideId(),
+                request.accountId(),
+                request.amountPaise(),
+                me.id(),
+                checkedKey(idempotencyKey),
+                request.bankReference(),
+                request.memo(),
+                null)));
+    }
+
+    @PostMapping("/withdrawals")
+    ResponseEntity<TransferView> withdraw(
+            @AuthenticationPrincipal LedgerUser me,
+            @RequestHeader(IDEMPOTENCY_KEY) String idempotencyKey,
+            @Valid @RequestBody BankMoveRequest request) {
+        return respond(transfers.post(new Posting(
+                "WITHDRAWAL",
+                request.accountId(),
+                accounts.outsideId(),
+                request.amountPaise(),
+                me.id(),
+                checkedKey(idempotencyKey),
+                request.bankReference(),
+                request.memo(),
+                null)));
     }
 
     static String checkedKey(String key) {
