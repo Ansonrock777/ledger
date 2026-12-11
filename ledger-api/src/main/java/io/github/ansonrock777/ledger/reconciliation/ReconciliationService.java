@@ -36,8 +36,8 @@ public class ReconciliationService {
 
     @Transactional
     public RunSummary reconcile(long statementId, long staffUserId) {
-        Instant startedAt = Instant.now();
         repo.lockRuns();
+        Instant startedAt = repo.now();
         if (!repo.statementExists(statementId)) {
             throw ApiProblem.notFound("Statement %d does not exist.".formatted(statementId));
         }
@@ -52,27 +52,18 @@ public class ReconciliationService {
 
         int suggested = (int) result.matches().stream().filter(Match::suggested).count();
         int matched = result.matches().size() - suggested;
-        long runId = repo.insertRun(
-                statementId,
-                staffUserId,
-                startedAt,
-                matched,
-                suggested,
-                result.breaks().size());
+        // Only breaks no earlier run raised are new (the run lock means no one adds any meanwhile).
+        List<Break> newBreaks =
+                result.breaks().stream().filter(b -> !repo.breakExists(b)).toList();
+        long runId = repo.insertRun(statementId, staffUserId, startedAt, matched, suggested, newBreaks.size());
         for (Match m : result.matches()) {
             repo.insertMatch(runId, m);
         }
-        for (Break b : result.breaks()) {
+        for (Break b : newBreaks) {
             repo.insertBreak(runId, b);
         }
-        audit.record(
-                staffUserId,
-                "RECONCILE",
-                "statement",
-                statementId,
-                new RunSummary(
-                        runId, statementId, matched, suggested, result.breaks().size()));
-        return new RunSummary(
-                runId, statementId, matched, suggested, result.breaks().size());
+        RunSummary summary = new RunSummary(runId, statementId, matched, suggested, newBreaks.size());
+        audit.record(staffUserId, "RECONCILE", "statement", statementId, summary);
+        return summary;
     }
 }

@@ -27,6 +27,9 @@ final class StatementCsv {
     static final int MAX_ROWS = 10_000;
     static final int MAX_ERRORS = 50;
     private static final Pattern WHOLE_PAISE = Pattern.compile("-?[0-9]{1,15}");
+    /** NUL, stray CR, tabs...: invisible in a spreadsheet, refused by Postgres (NUL) or confusing later. */
+    private static final Pattern CONTROL = Pattern.compile("\\p{Cntrl}");
+
     private static final Pattern BANK_LINE_ID = Pattern.compile("[A-Za-z0-9._:/-]{1,64}");
 
     record Row(
@@ -112,10 +115,14 @@ final class StatementCsv {
             String reference = fields.get(3);
             if (reference.length() > 140) {
                 errors.add("line %d: reference is longer than 140 characters".formatted(lineNumber));
+            } else if (CONTROL.matcher(reference).find()) {
+                errors.add("line %d: reference contains a control character".formatted(lineNumber));
             }
             String description = fields.get(4);
             if (description.length() > 500) {
                 errors.add("line %d: description is longer than 500 characters".formatted(lineNumber));
+            } else if (CONTROL.matcher(description).find()) {
+                errors.add("line %d: description contains a control character".formatted(lineNumber));
             }
             if (errors.size() == before) {
                 rows.add(new Row(lineNumber, id, date, amount, reference, description.isEmpty() ? null : description));

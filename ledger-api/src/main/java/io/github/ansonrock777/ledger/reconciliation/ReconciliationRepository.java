@@ -6,6 +6,7 @@ import io.github.ansonrock777.ledger.reconciliation.engine.Break;
 import io.github.ansonrock777.ledger.reconciliation.engine.Match;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,13 @@ class ReconciliationRepository {
      * Two runs at once could both see an entry as unmatched; the unique indexes would then fail
      * one of them half-way. A transaction-level advisory lock simply makes the second run wait.
      */
+    /** The database clock now (after the lock), so started_at and finished_at come from one clock. */
+    Instant now() {
+        return jdbc.sql("SELECT clock_timestamp()")
+                .query((rs, n) -> rs.getObject(1, OffsetDateTime.class).toInstant())
+                .single();
+    }
+
     void lockRuns() {
         jdbc.sql("SELECT pg_advisory_xact_lock(:k)")
                 .param("k", RUN_LOCK)
@@ -87,7 +95,10 @@ class ReconciliationRepository {
                         FROM entries e
                         JOIN accounts a ON a.id = e.account_id AND a.type = 'OUTSIDE'
                         JOIN transfers t ON t.id = e.transfer_id AND t.kind IN ('DEPOSIT', 'WITHDRAWAL')
-                        WHERE (e.created_at AT TIME ZONE 'Asia/Kolkata')::date BETWEEN :from AND :to
+                        -- The column itself is compared (not a function of it), so the
+                        -- (account_id, created_at) index can be used: Kolkata midnight to midnight.
+                        WHERE e.created_at >= (CAST(:from AS date)::timestamp AT TIME ZONE 'Asia/Kolkata')
+                          AND e.created_at < ((CAST(:to AS date) + 1)::timestamp AT TIME ZONE 'Asia/Kolkata')
                           AND NOT EXISTS (SELECT 1 FROM match_entries me WHERE me.entry_id = e.id AND NOT me.released)
                         ORDER BY e.id
                         """)
@@ -134,6 +145,18 @@ class ReconciliationRepository {
                     .update();
         }
         return matchId;
+    }
+
+    /** True if an earlier run already raised this break (same type, same line and entry). */
+    boolean breakExists(Break b) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM breaks WHERE type = :t"
+                        + " AND coalesce(statement_line_id, 0) = coalesce(CAST(:l AS bigint), 0)"
+                        + " AND coalesce(entry_id, 0) = coalesce(CAST(:e AS bigint), 0))")
+                .param("t", b.type().name())
+                .param("l", b.lineId())
+                .param("e", b.entryId())
+                .query(Boolean.class)
+                .single();
     }
 
     /** A break already raised by an earlier run (same type and same line/entry) is not raised again. */

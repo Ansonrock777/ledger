@@ -27,7 +27,12 @@ CREATE TABLE matches (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     -- Only fuzzy matches are suggestions; every other rule is sure enough to confirm by itself.
     CONSTRAINT matches_only_fuzzy_is_suggested CHECK (rule = 'FUZZY_REF' OR status = 'CONFIRMED'),
-    CONSTRAINT matches_decision_complete CHECK ((decided_by IS NULL) = (decided_at IS NULL))
+    CONSTRAINT matches_decision_complete CHECK ((decided_by IS NULL) = (decided_at IS NULL)),
+    -- A suggestion is undecided; a decided suggestion names who decided (no "REJECTED by nobody").
+    CONSTRAINT matches_suggestion_decided_by_someone CHECK (CASE
+        WHEN status = 'SUGGESTED' THEN decided_by IS NULL
+        WHEN rule = 'FUZZY_REF' THEN decided_by IS NOT NULL
+        ELSE true END)
 );
 -- A bank line is in at most one live (not rejected) match.
 CREATE UNIQUE INDEX matches_one_live_per_line ON matches (statement_line_id) WHERE status <> 'REJECTED';
@@ -139,6 +144,22 @@ CREATE TRIGGER match_entries_no_truncate BEFORE TRUNCATE ON match_entries
     FOR EACH STATEMENT EXECUTE FUNCTION ledger_forbid_change();
 CREATE TRIGGER breaks_no_truncate BEFORE TRUNCATE ON breaks
     FOR EACH STATEMENT EXECUTE FUNCTION ledger_forbid_change();
+
+-- New rows start at the beginning of their one-way path: a match entry is never inserted already
+-- released (that would let one entry sit in two live matches), a break never already explained.
+CREATE FUNCTION reconciliation_insert_fresh() RETURNS trigger
+    LANGUAGE plpgsql AS
+$$
+BEGIN
+    RAISE EXCEPTION 'new % rows must start % (released = false / status = OPEN)', TG_TABLE_NAME, 'fresh'
+        USING ERRCODE = 'integrity_constraint_violation';
+END;
+$$;
+
+CREATE TRIGGER match_entries_insert_fresh BEFORE INSERT ON match_entries
+    FOR EACH ROW WHEN (NEW.released) EXECUTE FUNCTION reconciliation_insert_fresh();
+CREATE TRIGGER breaks_insert_fresh BEFORE INSERT ON breaks
+    FOR EACH ROW WHEN (NEW.status <> 'OPEN') EXECUTE FUNCTION reconciliation_insert_fresh();
 
 -- Rejecting a suggestion frees its entries in the same statement, so the two can never disagree.
 CREATE FUNCTION release_rejected_match_entries() RETURNS trigger

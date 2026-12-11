@@ -150,6 +150,25 @@ class ReconciliationSchemaTest {
     }
 
     @Test
+    void rowsCannotBeInsertedHalfWayAlongTheirOneWayPath() {
+        // An entry inserted as already released could sit in two live matches at once.
+        refused(
+                "INSERT INTO match_entries (match_id, entry_id, released) SELECT :m, entry_id, true"
+                        + " FROM match_entries WHERE match_id = :m",
+                "must start");
+        refused(
+                "INSERT INTO breaks (run_id, type, statement_line_id, status, note, explained_by, explained_at)"
+                        + " SELECT :r, 'DUPLICATE_BANK_LINE', statement_line_id, 'EXPLAINED', 'x', decided_by, now()"
+                        + " FROM matches WHERE id = :m",
+                "must start");
+        // A rejected suggestion must say who rejected it.
+        refused(
+                "INSERT INTO matches (run_id, statement_line_id, rule, status)"
+                        + " SELECT :r, statement_line_id, 'FUZZY_REF', 'REJECTED' FROM breaks WHERE id = :b",
+                "matches_suggestion_decided_by_someone");
+    }
+
+    @Test
     void theAppRoleCanOnlyUpdateTheDecisionColumns() {
         for (String table : List.of("reconciliation_runs", "matches", "match_entries", "breaks")) {
             for (String privilege : List.of("DELETE", "TRUNCATE")) {

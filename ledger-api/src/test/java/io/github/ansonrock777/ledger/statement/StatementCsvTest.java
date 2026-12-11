@@ -41,7 +41,9 @@ class StatementCsvTest {
                 + "B7,2026-12-01,100,\"unclosed,\n"
                 + "bad id!,2026-12-01,100,X,\n"
                 + "B9,2026-12-01,+100,PLUS SIGN,\n"
-                + "B10,2026-12-01,100," + "R".repeat(141) + ",\n");
+                + "B10,2026-12-01,100," + "R".repeat(141) + ",\n"
+                + "B11,2026-12-01,100,NUL\u0000REF,\n"
+                + "B12,2026-12-01,100,X,stray CR\r\r\n");
         assertThat(p.rows()).isEmpty();
         assertThat(p.errors())
                 .containsExactly(
@@ -53,7 +55,9 @@ class StatementCsvTest {
                         "line 8: badly quoted field",
                         "line 9: bank_line_id must be 1-64 letters, digits or . _ : / -",
                         "line 10: amount_paise must be a whole number of paise like 150000 or -2500",
-                        "line 11: reference is longer than 140 characters");
+                        "line 11: reference is longer than 140 characters",
+                        "line 12: reference contains a control character",
+                        "line 13: description contains a control character");
     }
 
     @Test
