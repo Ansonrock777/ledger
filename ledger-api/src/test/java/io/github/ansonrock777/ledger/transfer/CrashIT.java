@@ -60,6 +60,14 @@ class CrashIT {
         postgres = PostgresTestDatabase.newContainer();
         postgres.start();
         CrashIT setup = new CrashIT();
+        try {
+            seed(setup);
+        } finally {
+            setup.stopAll(); // never leave the seeding JVM running, even if seeding fails
+        }
+    }
+
+    private static void seed(CrashIT setup) throws Exception {
         // A normal run applies the migrations; then we seed users and money through the real API.
         App app = setup.start(null);
         try (Connection owner = owner()) {
@@ -80,7 +88,6 @@ class CrashIT {
                 "{\"accountId\": %d, \"amountPaise\": 100000, \"bankReference\": \"CRASH-SEED\"}"
                         .formatted(userAccount));
         assertThat(deposit.statusCode()).as(deposit.body()).isEqualTo(201);
-        setup.stopAll();
     }
 
     @AfterAll
@@ -109,7 +116,7 @@ class CrashIT {
         assertThat(app.process().exitValue()).isEqualTo(CrashPoints.EXIT_CODE);
 
         // Postgres rolled back the open transaction when the connection died: nothing happened.
-        assertThat(count("SELECT count(*) FROM transfers WHERE idempotency_key = '%s'".formatted(key)))
+        assertThat(count("SELECT count(*) FROM transfers WHERE idempotency_key = ?", key))
                 .isZero();
         assertThat(count("SELECT count(*) FROM entries")).isEqualTo(entriesBefore);
         assertThat(balance(userAccount)).isEqualTo(before);
@@ -129,7 +136,7 @@ class CrashIT {
         assertThat(crashing.process().exitValue()).isEqualTo(CrashPoints.EXIT_CODE);
 
         // The COMMIT happened: the money moved, once.
-        long transferId = count("SELECT id FROM transfers WHERE idempotency_key = '%s'".formatted(key));
+        long transferId = count("SELECT id FROM transfers WHERE idempotency_key = ?", key);
         assertThat(balance(userAccount)).isEqualTo(before - 7_000);
 
         // The caller retries with the same key against a healthy server: the original answer, no second move.
@@ -195,6 +202,7 @@ class CrashIT {
             try {
                 HttpResponse<String> health = http.send(
                         HttpRequest.newBuilder(URI.create("http://localhost:%d/actuator/health".formatted(app.port())))
+                                .timeout(Duration.ofSeconds(5))
                                 .build(),
                         HttpResponse.BodyHandlers.ofString());
                 if (health.statusCode() == 200) {
@@ -264,13 +272,16 @@ class CrashIT {
     }
 
     private static long balance(long account) throws SQLException {
-        return count("SELECT balance FROM accounts WHERE id = " + account);
+        return count("SELECT balance FROM accounts WHERE id = ?", account);
     }
 
-    /** Test-only SQL with values this class made itself (ids, UUID keys), never user input. */
-    private static long count(String sql) throws SQLException {
+    /** One number from a parameterised query (never string-built SQL, even in tests). */
+    private static long count(String sql, Object... params) throws SQLException {
         try (Connection c = owner();
                 PreparedStatement st = c.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                st.setObject(i + 1, params[i]);
+            }
             return single(st);
         }
     }
