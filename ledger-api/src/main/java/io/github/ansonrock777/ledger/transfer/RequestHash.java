@@ -28,6 +28,16 @@ final class RequestHash {
         return sha256Hex(canonical(kind, from, to, amountPaise, bankReference));
     }
 
+    /**
+     * A reversal also names the transfer it undoes ("...|r42"): two reversals with the same accounts
+     * and amount but different originals are different requests. Other kinds keep the 5-part string,
+     * so hashes stored before M4.3 still match their retries.
+     */
+    static String of(String kind, long from, long to, long amountPaise, String bankReference, Long reverses) {
+        String canonical = canonical(kind, from, to, amountPaise, bankReference);
+        return sha256Hex(reverses == null ? canonical : canonical + "|r" + reverses);
+    }
+
     static String sha256Hex(String s) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));

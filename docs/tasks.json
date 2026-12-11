@@ -282,9 +282,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M4.3-reversal; D-035."
     },
     {
       "id": "M4.4",

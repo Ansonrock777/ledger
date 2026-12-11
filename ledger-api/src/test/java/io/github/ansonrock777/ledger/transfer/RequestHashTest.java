@@ -32,4 +32,13 @@ class RequestHashTest {
         assertThat(RequestHash.of("DEPOSIT", 1, 2, 500, null)).isNotEqualTo(base);
         assertThat(RequestHash.of("TRANSFER", 1, 2, 500, "X")).isNotEqualTo(base);
     }
+
+    @Test
+    void aReversalHashAlsoNamesTheReversedTransferAndOtherKindsAreUnchanged() {
+        assertThat(RequestHash.of("TRANSFER", 1, 2, 500, null, null))
+                .isEqualTo(RequestHash.of("TRANSFER", 1, 2, 500, null));
+        assertThat(RequestHash.of("REVERSAL", 2, 1, 500, null, 7L))
+                .isEqualTo(RequestHash.sha256Hex("REVERSAL|2|1|500||r7"))
+                .isNotEqualTo(RequestHash.of("REVERSAL", 2, 1, 500, null, 8L));
+    }
 }

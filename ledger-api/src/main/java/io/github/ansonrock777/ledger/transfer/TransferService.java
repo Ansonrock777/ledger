@@ -6,6 +6,7 @@ import io.github.ansonrock777.ledger.common.ApiProblem;
 import io.github.ansonrock777.ledger.transfer.TransferRepository.StoredKey;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,7 +43,17 @@ public class TransferService {
         }
 
         // Steps 4-5: idempotency. The unique (initiated_by, idempotency_key) index decides.
-        Optional<Long> inserted = repo.insertIfNewKey(p);
+        Optional<Long> inserted;
+        try {
+            inserted = repo.insertIfNewKey(p);
+        } catch (DuplicateKeyException e) {
+            // Only the reverse-once index can fire here (the idempotency index is ON CONFLICT). A
+            // concurrent reversal with another key waits on that index, then lands here: 409.
+            if (p.reversesTransferId() != null && String.valueOf(e.getMessage()).contains("transfers_reverse_once")) {
+                throw ApiProblem.conflict("Transfer %d has already been reversed.".formatted(p.reversesTransferId()));
+            }
+            throw e;
+        }
         if (inserted.isEmpty()) {
             StoredKey stored = repo.findByKey(p.initiatedBy(), p.idempotencyKey());
             if (!stored.requestHash().equals(p.requestHash())) {
@@ -93,6 +104,32 @@ public class TransferService {
 
         // Step 10 happens when this method returns: COMMIT, and the deferred zero-sum check runs.
         return new PostResult(loaded(transferId), false);
+    }
+
+    /**
+     * Undoes a TRANSFER with a new REVERSAL (BUILD-PROMPT 6.2): the money goes back from the receiver
+     * to the sender. History is never edited. Once only (unique index), and only if the receiver
+     * still has the money (the normal funds check).
+     */
+    @Transactional
+    public PostResult reverse(long transferId, long staffUserId, String idempotencyKey) {
+        TransferView original = repo.load(transferId)
+                .orElseThrow(() -> ApiProblem.notFound("Transfer %d does not exist.".formatted(transferId)));
+        if (!original.kind().equals("TRANSFER")) {
+            throw ApiProblem.unprocessable(
+                    "Cannot reverse",
+                    "Only a TRANSFER can be reversed; transfer %d is a %s.".formatted(transferId, original.kind()));
+        }
+        return post(new Posting(
+                "REVERSAL",
+                original.toAccountId(),
+                original.fromAccountId(),
+                original.amountPaise(),
+                staffUserId,
+                idempotencyKey,
+                null,
+                null,
+                transferId));
     }
 
     private TransferView loaded(long transferId) {
