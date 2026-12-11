@@ -55,6 +55,7 @@ public class TransferService {
 
         // Audit trail for staff postings, in this same transaction. Written before the checks below
         // on purpose: if one of them fails, the audit row rolls back with everything else.
+        // (Keep it here: DepositWithdrawalTest.failedWithdrawalRollsBackItsAuditRowWithEverythingElse relies on it.)
         if (!p.kind().equals("TRANSFER")) {
             audit.record(
                     p.initiatedBy(),

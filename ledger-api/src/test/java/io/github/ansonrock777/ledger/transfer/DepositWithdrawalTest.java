@@ -167,6 +167,28 @@ class DepositWithdrawalTest {
     }
 
     @Test
+    void customerTransfersWriteNoAuditRow() throws Exception {
+        long asha = fixtures.newUserAccount();
+        fixtures.deposit(asha, 1_000);
+        String location = mvc.perform(post("/transfers")
+                        .with(fixtures.asOwnerOf(asha))
+                        .header(TransferController.IDEMPOTENCY_KEY, key())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fromAccountId\": %d, \"toAccountId\": %d, \"amountPaise\": 500}"
+                                .formatted(asha, fixtures.newUserAccount())))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+        long transferId = Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+        assertThat(jdbc.sql("SELECT count(*) FROM audit_log WHERE entity = 'transfer' AND entity_id = :id")
+                        .param("id", transferId)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
     void auditRowsCanOnlyBeWrittenInsideATransaction() {
         // MANDATORY propagation: an audit row on its own could commit without the action it describes.
         assertThatThrownBy(() -> auditLog.record(fixtures.staffUserId(), "X", "transfer", 0, Map.of()))

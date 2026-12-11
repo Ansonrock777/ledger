@@ -4,7 +4,7 @@ Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md A
 
 ## 2026-12-11 · Session 8 · Task M4.2 Deposits, withdrawals, audit log · done (PR)
 Done: branch feat/M4.2-deposits-audit. V7 audit_log (append-only). audit/AuditLog (MANDATORY transaction, JSON detail). POST /deposits, POST /withdrawals (STAFF by URL, bankReference required) through TransferService.post; audit row for every non-TRANSFER posting, written before the funds check. AccountRepository.outsideId.
-Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 97, Failures: 0 (new: DepositWithdrawalTest 8, ImmutabilityTest.auditLogIsAppendOnlyToo). Docker Desktop works again.
+Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 98, Failures: 0 (new: DepositWithdrawalTest 9, ImmutabilityTest.auditLogIsAppendOnlyToo). Docker Desktop works again.
 Decisions: D-034.
 Learning: audit trail = explained; questions in docs/EXPLAIN-BACK.md.
 Half-done: none.
