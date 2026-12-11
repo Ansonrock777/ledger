@@ -117,6 +117,24 @@ class ReversalTest {
     }
 
     @Test
+    void tenSameKeyReversalsAtOnceAreOneReversalAndNineReplays() {
+        long asha = fixtures.newUserAccount();
+        long ravi = fixtures.newUserAccount();
+        fixtures.deposit(asha, 10_000);
+        long original = fixtures.transfer(asha, ravi, 4_000);
+        long staff = fixtures.staffUserId();
+        String key = key();
+
+        List<Outcome<PostResult>> outcomes = Race.run(10, i -> transfers.reverse(original, staff, key));
+
+        assertThat(outcomes).allSatisfy(o -> assertThat(o.error()).isNull());
+        assertThat(outcomes.stream().filter(o -> !o.value().replayed())).hasSize(1);
+        assertThat(outcomes.stream().map(o -> o.value().transfer()).distinct()).hasSize(1);
+        assertThat(fixtures.balance(asha)).isEqualTo(10_000);
+        assertThat(reversalsOf(original)).isEqualTo(1);
+    }
+
+    @Test
     void receiverWhoSpentTheMoneyBlocksTheReversalWith422() throws Exception {
         long asha = fixtures.newUserAccount();
         long ravi = fixtures.newUserAccount();

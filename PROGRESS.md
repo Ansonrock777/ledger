@@ -4,7 +4,7 @@ Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md A
 
 ## 2026-12-11 · Session 8 · Task M4.3 Reversal · done (PR)
 Done: branch feat/M4.3-reversal. POST /transfers/{id}/reverse (STAFF), TransferService.reverse (TRANSFER only, via post: locks, funds check, audit), 409 from the reverse-once index (also under a 10-way race), reversal request hash names the reversed transfer.
-Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 106, Failures: 0 (new: ReversalTest 7, RequestHashTest +1).
+Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 107, Failures: 0 (new: ReversalTest 8, RequestHashTest +1). PR #9 review: same-key reversals racing could get 409 instead of a replay; fixed (reverse runs the posting in its own transaction, then looks the key up in a new one).
 Decisions: D-035.
 Learning: reversals vs edits = explained; questions in docs/EXPLAIN-BACK.md.
 Half-done: none.
