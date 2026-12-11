@@ -1,5 +1,6 @@
 package io.github.ansonrock777.ledger.support;
 
+import io.github.ansonrock777.ledger.security.LedgerUser;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -7,6 +8,10 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -16,6 +21,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * cached balances, entry numbers), so whole-database integrity checks hold across tests.
  */
 public class LedgerFixtures {
+
+    private static final PasswordEncoder TEST_ENCODER = new BCryptPasswordEncoder(4);
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -27,12 +34,42 @@ public class LedgerFixtures {
     }
 
     public long newUser(String role) {
-        return jdbc.sql(
-                        "INSERT INTO users (username, password_hash, role) VALUES (:u, 'not-a-real-hash', :r) RETURNING id")
-                .param("u", role.toLowerCase() + "-" + UUID.randomUUID())
+        return insertUser(role.toLowerCase() + "-" + UUID.randomUUID(), "not-a-real-hash", role);
+    }
+
+    /** A user who can log in with HTTP Basic (real BCrypt hash, low cost to keep tests fast). */
+    public long newUser(String role, String username, String password) {
+        return insertUser(username, TEST_ENCODER.encode(password), role);
+    }
+
+    private long insertUser(String username, String hash, String role) {
+        return jdbc.sql("INSERT INTO users (username, password_hash, role) VALUES (:u, :h, :r) RETURNING id")
+                .param("u", username)
+                .param("h", hash)
                 .param("r", role)
                 .query(Long.class)
                 .single();
+    }
+
+    /** Logged in as this user, skipping the password check (SecurityTest covers real Basic logins). */
+    public RequestPostProcessor as(long userId) {
+        LedgerUser u = jdbc.sql("SELECT id, username, password_hash, role FROM users WHERE id = :id")
+                .param("id", userId)
+                .query((rs, n) -> new LedgerUser(
+                        rs.getLong("id"),
+                        rs.getString("username"),
+                        rs.getString("password_hash"),
+                        rs.getString("role")))
+                .single();
+        return SecurityMockMvcRequestPostProcessors.user(u);
+    }
+
+    public RequestPostProcessor asOwnerOf(long accountId) {
+        return as(ownerOf(accountId));
+    }
+
+    public RequestPostProcessor asStaff() {
+        return as(staffUserId());
     }
 
     /** A new USER with one empty account; returns the account id. */

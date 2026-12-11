@@ -247,3 +247,25 @@ change task with AI off.
 
 1. Defend pessimistic sorted locks against optimistic versions and SERIALIZABLE in 2 minutes
    (docs/adr/0001-locking-strategy.md).
+
+## M4.1 Login and authorisation
+
+1. Authentication vs authorisation: which one gives 401 and which 403? Give one example of each from this API.
+   <details><summary>Answer</summary>401 = we do not know who you are (no or wrong Basic credentials).
+   403 = we know you, but you may not do this (a USER calling /admin/..., or reading someone
+   else's account).</details>
+2. What is BOLA/IDOR, and which line of code stops it for `GET /accounts/{id}`?
+   <details><summary>Answer</summary>Broken Object Level Authorisation: changing the id in the URL
+   to read another user's object. `AccountController.requireReadable` compares the logged-in
+   user's id (from the BCrypt-checked login, not the request) with the account's owner.</details>
+3. Why is CSRF protection switched off, and what change would force us to switch it back on?
+   <details><summary>Answer</summary>The browser never adds our credentials by itself: the client
+   puts the Basic header on each request, and the 401 omits `WWW-Authenticate: Basic`, so the browser
+   never caches credentials and a forged cross-site request has none. With that header (or a session
+   cookie) the browser would attach credentials by itself and CSRF would matter.</details>
+4. Why does a STAFF member get 403 on `POST /transfers` from a customer's account?
+   <details><summary>Answer</summary>A transfer is the owner spending their own money. STAFF move
+   money only through deposits, withdrawals and reversals (BUILD-PROMPT 6.1 step 1), which leave
+   an audit row (M4.2).</details>
+5. Break question: remove the ownership check in `TransferController`. Which test goes red?
+   <details><summary>Answer</summary>`SecurityTest.userMovingSomeoneElsesMoneyIs403AndNothingMoves`.</details>

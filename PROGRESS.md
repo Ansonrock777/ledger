@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 7 · Task M4.1 Login and authorisation · done (PR)
+Done: branch feat/M4.1-login-authorisation. spring-boot-starter-security (replaces spring-security-crypto) + security-test. security/LedgerUser (principal with db id), SecurityConfig (HTTP Basic, BCrypt via users table, stateless, CSRF off, /admin/** STAFF, health public), MeController (GET /me). Ownership: GET /accounts/{id} owner or STAFF; POST /transfers owner of the from-account only, initiated_by = logged-in user; POST /accounts USER for self, STAFF names a USER owner. Fixtures: newUser(role, name, password), as(userId), asOwnerOf, asStaff.
+Checks: spotless:check + test-compile ok locally. Docker Desktop's engine would not start on this machine (UI up, `docker desktop status` = stopped, restart timed out), so the Testcontainers suite ran in CI only (see PR).
+Decisions: D-033.
+Learning: authentication vs authorisation, BOLA = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M4.2 deposits, withdrawals, audit log.
+Open questions for Anson: Docker Desktop engine stuck in "stopped"; restart Docker Desktop before running tests locally.
+
 ## 2026-12-11 · Session 6 · Milestone M3 (M3.1 lost update, M3.2 deadlock, M3.3 ADR) · done (PR)
 Done: branch feat/M3-locking-concurrency. support/Race (N platform threads released together by a CountDownLatch); LedgerFixtures.ownerOf + accountProblems (balance = sum of entries = last balance_after, seq 1..n, no negative USER entry). ConcurrencyTest: T2, T3, T1 concurrent. TransferRepository.readAccounts: ORDER BY id FOR UPDATE. ADR-0001.
 Red runs (kept on purpose, README material):

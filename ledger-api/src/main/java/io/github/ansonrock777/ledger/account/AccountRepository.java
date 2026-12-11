@@ -43,8 +43,9 @@ public class AccountRepository {
                 .optional();
     }
 
-    public boolean userExists(long userId) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM users WHERE id = :id)")
+    /** Accounts belong to customers only: true if the user exists and has role USER. */
+    public boolean isCustomer(long userId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM users WHERE id = :id AND role = 'USER')")
                 .param("id", userId)
                 .query(Boolean.class)
                 .single();

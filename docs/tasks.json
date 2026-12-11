@@ -247,10 +247,10 @@
         "Tests: USER on STAFF endpoint 403, USER on another's account 403, 401 without credentials",
         "./mvnw verify green"
       ],
-      "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "tests": ["SecurityTest (10)", "HealthEndpointTest (actuator 401/404)", "TransferApiTest (now logged in)"],
+      "status": "done",
+      "passes": true,
+      "notes": "D-033. /admin/** is STAFF-only by URL now; its first endpoint (/admin/integrity) arrives in M4.5, so STAFF gets 404 there until then."
     },
     {
       "id": "M4.2",
