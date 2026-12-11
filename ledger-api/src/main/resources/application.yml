@@ -20,7 +20,8 @@ spring:
   config:
     activate:
       on-profile: "!test"
-  # Runtime connection: the least-privilege app role (SELECT/INSERT only, no DDL).
+  # Runtime connection: the least-privilege app role (no DDL, no DELETE/TRUNCATE; grants live in
+  # db/init/01-roles.sh and the migrations).
   datasource:
     url: jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/${POSTGRES_DB:ledger}
     username: ledger_app

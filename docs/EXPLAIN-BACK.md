@@ -78,12 +78,13 @@ change task with AI off.
    datasource, so the test fails to start instead of touching dev data.</details>
 5. A property test fails in CI with "case seed: 123456". How do you replay exactly that input on
    your laptop?
-   <details><summary>Answer</summary>`.\mvnw.cmd test -Dtest=ThatTest -Dprop.seed=123456 -Dprop.tries=1`.
-   The input is built from a generator seeded with the case seed, so it is the same input.</details>
+   <details><summary>Answer</summary>`.\mvnw.cmd test "-Dtest=ThatTest" "-Dprop.seed=123456" "-Dprop.tries=1"`
+   (quotes matter in PowerShell, which splits `-Dprop.seed` at the dot). The input is built from a
+   generator seeded with the case seed, so it is the same input (on the same JDK major).</details>
 6. Why did the first Testcontainers run fail with `invalid value for parameter "TimeZone": "Asia/Calcutta"`?
-   <details><summary>Answer</summary>Windows reports IST as the old alias Asia/Calcutta; the
-   Postgres JDBC driver sends the JVM zone at login; the Postgres 18 image has no legacy zone
-   names. Fix: the JVM runs in UTC (D-021).</details>
+   <details><summary>Answer</summary>Java on Windows maps "India Standard Time" to the old alias
+   Asia/Calcutta; the Postgres JDBC driver sends the JVM zone at login; the postgres:18 Docker image
+   has no legacy zone names. Fix: the JVM runs in UTC (D-021).</details>
 7. Change task: make `PropertyCheck` print the try number in hex as well. Break question: what
    goes wrong if each try used `new Random()` with no seed?
 
@@ -94,12 +95,14 @@ change task with AI off.
    its own Postgres from the same image tag and removes it after. The Compose dev DB is only for
    running the app by hand.</details>
 2. Why does the gitleaks job check out with `fetch-depth: 0`?
-   <details><summary>Answer</summary>A secret committed and then deleted is still in history.
-   Scanning only the last commit would miss it.</details>
+   <details><summary>Answer</summary>The action scans every commit in the push or PR range, not
+   just the tip, so a secret added in one commit and deleted in the next is still caught; a
+   shallow clone would not contain those commits. Older history is rescanned by the weekly run.</details>
 3. What does `.claude/settings.json` block, and how does the migration hook decide?
-   <details><summary>Answer</summary>Reading/editing `.env` files; asks before commit, push, PR
-   merge and `docker compose down -v`. The hook runs `git ls-files --error-unmatch` on the edited
-   path: tracked file under db/migration = already committed = exit 2 (blocked).</details>
+   <details><summary>Answer</summary>Claude's Read/Edit tools on `.env` files (not shell
+   commands); asks before commit, push, PR merge and `docker compose down -v`. The hook runs
+   `git ls-files --error-unmatch` on the edited path: tracked by git (staged or committed) under
+   db/migration = treated as applied = exit 2 (blocked).</details>
 4. Break question: name one way a secret can still leak even with gitleaks in CI.
    <details><summary>Answer</summary>It is pushed first and scanned after, so it is already on
    GitHub (rotate it); or it has low entropy / an unusual format no rule matches; or it is in a

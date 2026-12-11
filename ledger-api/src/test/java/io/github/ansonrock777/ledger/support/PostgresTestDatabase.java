@@ -15,8 +15,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
 /**
- * One throwaway Postgres per test context, built like the dev database: same image tag as
- * docker-compose.yml and the same db/init/01-roles.sh, so the owner and app roles exist.
+ * The throwaway Postgres for tests, built like the dev database: same image tag as
+ * docker-compose.yml; the image creates the owner from POSTGRES_USER, and the same
+ * db/init/01-roles.sh creates ledger_app and its grants. Spring starts it once per cached test
+ * context; with {@link IntegrationTest} that is once per test run.
  *
  * <p>Flyway logs in as the container's owner ({@code @ServiceConnection} limited to
  * {@link FlywayConnectionDetails}); the application datasource logs in as {@code ledger_app}.

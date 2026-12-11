@@ -9,19 +9,21 @@ import java.util.random.RandomGeneratorFactory;
  * A small seeded property-based test helper (instead of jqwik, see DECISIONS.md D-020).
  *
  * <p>A property is checked against many random inputs. Every input comes from a generator seeded
- * with {@code seed + tryIndex}, so any failure can be replayed exactly:
+ * with {@code seed + tryIndex}, so any failure can be replayed exactly (on the same JDK major):
  *
  * <ul>
- *   <li>{@code -Dprop.seed=<seed>} repeats a whole run;
- *   <li>{@code -Dprop.seed=<caseSeed> -Dprop.tries=1} repeats just the failing input.
+ *   <li>{@code "-Dprop.seed=<seed>"} repeats a whole run;
+ *   <li>{@code "-Dprop.seed=<caseSeed>" "-Dprop.tries=1"} repeats just the failing input.
  * </ul>
  *
- * Without {@code -Dprop.seed} each run picks a fresh seed, so CI keeps exploring new inputs.
+ * In PowerShell keep the quotes: unquoted {@code -Dprop.seed=1} is split at the dot.
+ * Without {@code prop.seed} each run picks a fresh seed, so CI keeps exploring new inputs.
  */
 public final class PropertyCheck {
 
     public static final int DEFAULT_TRIES = 500;
-    private static final String ALGORITHM = "L64X128MixRandom"; // fixed algorithm: same seed, same numbers
+    // A fixed algorithm, never RandomGenerator.getDefault(), so a seed means the same numbers.
+    private static final String ALGORITHM = "L64X128MixRandom";
 
     private PropertyCheck() {}
 
@@ -40,13 +42,24 @@ public final class PropertyCheck {
         }
         for (int i = 0; i < tries; i++) {
             long caseSeed = seed + i;
-            T input = generator.apply(random(caseSeed));
+            T input = null;
             try {
+                // The generator is inside the try too: a crashing generator still reports its seed.
+                input = generator.apply(random(caseSeed));
                 property.accept(input);
             } catch (AssertionError | RuntimeException failure) {
                 throw new AssertionError(
-                        "Property '%s' failed on try %d of %d.%n  input: %s%n  run seed: %d (repeat run: -Dprop.seed=%d)%n  case seed: %d (repeat this input: -Dprop.seed=%d -Dprop.tries=1)%n  cause: %s"
-                                .formatted(name, i + 1, tries, input, seed, seed, caseSeed, caseSeed, failure),
+                        "Property '%s' failed on try %d of %d.%n  input: %s%n  run seed: %d (repeat run: \"-Dprop.seed=%d\")%n  case seed: %d (repeat this input: \"-Dprop.seed=%d\" \"-Dprop.tries=1\")%n  cause: %s"
+                                .formatted(
+                                        name,
+                                        i + 1,
+                                        tries,
+                                        input == null ? "(generator failed)" : input,
+                                        seed,
+                                        seed,
+                                        caseSeed,
+                                        caseSeed,
+                                        failure),
                         failure);
             }
         }

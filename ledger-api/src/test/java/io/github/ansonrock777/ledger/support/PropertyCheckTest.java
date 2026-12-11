@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
@@ -21,6 +22,39 @@ class PropertyCheckTest {
         List<Integer> seen = new ArrayList<>();
         PropertyCheck.forAll("collects", 42L, 200, SMALL_INT, seen::add);
         assertThat(seen).hasSize(200);
+        assertThat(new HashSet<>(seen)).as("each try gets a different input").hasSizeGreaterThan(100);
+    }
+
+    @Test
+    void systemPropertiesChooseSeedAndTries() {
+        List<Integer> viaProperties = new ArrayList<>();
+        List<Integer> explicit = new ArrayList<>();
+        System.setProperty("prop.seed", "99");
+        System.setProperty("prop.tries", "17");
+        try {
+            PropertyCheck.forAll("from -D", SMALL_INT, viaProperties::add);
+        } finally {
+            System.clearProperty("prop.seed");
+            System.clearProperty("prop.tries");
+        }
+        PropertyCheck.forAll("explicit", 99L, 17, SMALL_INT, explicit::add);
+        assertThat(viaProperties).hasSize(17).isEqualTo(explicit);
+    }
+
+    @Test
+    void crashingGeneratorStillReportsItsSeed() {
+        assertThatThrownBy(() -> PropertyCheck.forAll(
+                        "bad generator",
+                        5L,
+                        3,
+                        r -> {
+                            throw new IllegalStateException("generator broke");
+                        },
+                        x -> {}))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("(generator failed)")
+                .hasMessageContaining("case seed: 5")
+                .hasMessageContaining("generator broke");
     }
 
     @Test

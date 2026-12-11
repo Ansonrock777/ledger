@@ -105,7 +105,7 @@ Rejected: jqwik; unseeded loops.  ADR: docs/adr/0004-own-property-test-helper.md
 
 ## D-021 (2026-12-11, task M0.3) JVM runs in UTC
 Decision: `LedgerApplication.main` sets the default TimeZone to UTC; surefire runs tests with `-Duser.timezone=UTC`. Asia/Kolkata is used only for business-day rules (M4.4).
-Why: first Testcontainers run failed with `FATAL: invalid value for parameter "TimeZone": "Asia/Calcutta"`: Windows reports IST as the old alias, pgjdbc sends it at login, and the Postgres 18 Debian image lacks the legacy zone links. UTC also matches "all timestamps UTC" (BUILD-PROMPT 5.3).
+Why: first Testcontainers run failed with `FATAL: invalid value for parameter "TimeZone": "Asia/Calcutta"`: Java on Windows maps "India Standard Time" to the old alias Asia/Calcutta (JDK lib/tzmappings), pgjdbc sends it at login, and the postgres:18 Docker image (Debian tzdata without legacy links) rejects it. UTC also matches "all timestamps UTC" (BUILD-PROMPT 5.3).
 Rejected: setting Asia/Kolkata as JVM zone (mixes storage and display); pgjdbc `options=-c TimeZone=UTC` (leaves Java-side defaults inconsistent).  ADR: none.  Decided by: Claude.
 
 ## D-022 (2026-12-11, task M0.3) Owner for migrations, ledger_app at runtime, in dev and tests
@@ -119,6 +119,6 @@ Why: ArchUnit fails rules that match no classes by default.
 Rejected: a placeholder engine class.  ADR: none.  Decided by: Claude. Follow-up: drop allowEmptyShould in M5.2.
 
 ## D-024 (2026-12-11, task M0.4) CI workflow and action pins
-Decision: `.github/workflows/ci.yml` on push to main and on PRs: job `backend` (Temurin 25, `./mvnw -B spotless:check`, `./mvnw -B verify` with Testcontainers on the runner's Docker) and job `secrets` (gitleaks-action v3, full history, PR comments off). Actions pinned to major tags: checkout@v7, setup-java@v6, gitleaks-action@v3 (latest releases on 2026-12-11). Least permissions: contents read, pull-requests read.
+Decision: `.github/workflows/ci.yml` on push to main and on PRs: job `backend` (Temurin 25, `./mvnw -B spotless:check`, `./mvnw -B verify` with Testcontainers on the runner's Docker). `.github/workflows/secrets.yml` (PR #3 review): gitleaks-action v3 on every push to any branch and on PRs (scans the commits each one adds), plus weekly and manual runs that scan the whole history; PR comments off. Actions pinned to major tags: checkout@v7, setup-java@v6, gitleaks-action@v3 (latest releases on 2026-12-11). Least permissions: contents read (+ pull-requests read for gitleaks).
 Why: BUILD-PROMPT 7.3 and M0.4. Personal-account repo, so gitleaks needs no license. Local scan before push: gitleaks v8.30.1 Docker image, "no leaks found".
 Rejected: pinning actions by commit SHA (more churn for a learning repo); CI against the Compose DB (never).  ADR: none.  Decided by: Claude.

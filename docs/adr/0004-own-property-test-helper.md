@@ -22,4 +22,4 @@ replay a run or a single input. It has its own self-test (`PropertyCheckTest`).
 ## Consequences
 No automatic shrinking (jqwik would reduce a failing input to a minimal one); failures show the
 raw random input. Shrinking can be added later (retry with smaller numbers and shorter lists).
-The fixed algorithm name keeps seeds stable across JDK versions.
+The fixed algorithm name avoids `RandomGenerator.getDefault()` changing underneath us. The JDK does not promise the same sequence across JDK versions, so replay a seed on the same JDK major as the failing run (25).

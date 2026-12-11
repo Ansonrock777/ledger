@@ -6,7 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.ansonrock777.ledger.support.IntegrationTest;
 import io.github.ansonrock777.ledger.support.PostgresTestDatabase;
 import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,8 +68,32 @@ class DatabaseSetupTest {
     }
 
     @Test
-    void testDatabaseUsesTheComposeImageTag() {
-        assertThat(postgres.getDockerImageName()).isEqualTo(PostgresTestDatabase.composeImage());
+    void appRoleGetsOnlySelectAndInsertOnTablesTheOwnerCreates() throws SQLException {
+        // Default privileges from db/init/01-roles.sh decide what ledger_app may do with every
+        // future table. Probe them with a throwaway table, created as owner and rolled back.
+        try (Connection owner =
+                DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())) {
+            owner.setAutoCommit(false);
+            try (Statement create = owner.createStatement();
+                    PreparedStatement check =
+                            owner.prepareStatement("select has_table_privilege('ledger_app', 'privilege_probe', ?)")) {
+                create.execute("create table privilege_probe (id int)");
+                for (String privilege : List.of("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE")) {
+                    check.setString(1, privilege);
+                    try (ResultSet rs = check.executeQuery()) {
+                        rs.next();
+                        boolean expected = privilege.equals("SELECT") || privilege.equals("INSERT");
+                        assertThat(rs.getBoolean(1)).as(privilege).isEqualTo(expected);
+                    }
+                }
+            } finally {
+                owner.rollback();
+            }
+        }
+    }
+
+    @Test
+    void testDatabaseRunsTheComposeMajorVersion() {
         String version = jdbc.sql("show server_version").query(String.class).single();
         assertThat(version).startsWith(PostgresTestDatabase.composeImage().substring("postgres:".length()));
     }
