@@ -19,7 +19,7 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Authentication vs authorisation, BOLA/IDOR · explained · 2026-12-11 · M4.1
 - Reconciliation and the five break types · not started · — · M5 to M7
 - Concurrency testing (ExecutorService, CountDownLatch/CyclicBarrier) · explained · 2026-12-11 · M3
-- Crash testing · not started · — · M4.6
+- Crash testing · explained · 2026-12-11 · M4.6
 - Observability basics · explained · 2026-12-11 · M4.5
 
 ## DSA concepts

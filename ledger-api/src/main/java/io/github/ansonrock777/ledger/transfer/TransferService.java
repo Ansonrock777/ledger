@@ -37,12 +37,19 @@ public class TransferService {
     private final TransactionTemplate tx;
     private final MeterRegistry meters;
     private final Counter replays;
+    private final CrashPoints crashPoints;
 
-    TransferService(TransferRepository repo, AuditLog audit, TransactionTemplate tx, MeterRegistry meters) {
+    TransferService(
+            TransferRepository repo,
+            AuditLog audit,
+            TransactionTemplate tx,
+            MeterRegistry meters,
+            CrashPoints crashPoints) {
         this.repo = repo;
         this.audit = audit;
         this.tx = tx;
         this.meters = meters;
+        this.crashPoints = crashPoints;
         this.replays = Counter.builder("idempotent_replays")
                 .description("Requests answered from a stored result (same Idempotency-Key, same request)")
                 .register(meters);
@@ -92,6 +99,7 @@ public class TransferService {
                         .tag("kind", p.kind())
                         .register(meters)
                         .increment();
+                crashPoints.afterCommitBeforeReply(); // T4 only; does nothing unless armed
             }
         });
 
@@ -132,6 +140,8 @@ public class TransferService {
         repo.insertEntry(transferId, to.id(), p.amountPaise(), toBalance, to.entrySeq() + 1);
         repo.updateAccount(from.id(), fromBalance, from.entrySeq() + 1);
         repo.updateAccount(to.id(), toBalance, to.entrySeq() + 1);
+
+        crashPoints.afterEntriesBeforeCommit(); // T4 only; does nothing unless armed
 
         // Step 10 happens when this method returns: COMMIT, and the deferred zero-sum check runs.
         return new PostResult(loaded(transferId), false);

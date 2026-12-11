@@ -33,12 +33,17 @@ import org.testcontainers.utility.MountableFile;
 public class PostgresTestDatabase {
 
     public static final String APP_USER = "ledger_app";
-    static final String APP_PASSWORD = "test-app-password";
+    public static final String APP_PASSWORD = "test-app-password";
     private static final Path REPO_ROOT = Path.of("..").toAbsolutePath().normalize();
 
     @Bean
     @ServiceConnection(type = FlywayConnectionDetails.class)
     PostgreSQLContainer postgres() {
+        return newContainer();
+    }
+
+    /** A new, not yet started container (CrashIT starts its own, outside Spring). */
+    public static PostgreSQLContainer newContainer() {
         return new PostgreSQLContainer(composeImage())
                 .withDatabaseName("ledger")
                 .withUsername("ledger_owner")

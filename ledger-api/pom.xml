@@ -121,6 +121,29 @@
                 </configuration>
             </plugin>
             <plugin>
+                <!-- *IT tests run after `package`, against the real jar (T4 crash test, D-038).
+                     Version managed by the Spring Boot parent. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <!-- Windows: Java's NIO selector pipe uses a Unix-domain socket in TEMP, and it fails
+                         ("Unable to establish loopback connection") when TEMP is an 8.3 short path
+                         like C:\Users\ANSONM~1\... A plain path under target/ works. -->
+                    <argLine>-Duser.timezone=UTC "-Djdk.net.unixdomain.tmpdir=${project.build.directory}"</argLine>
+                    <systemPropertyVariables>
+                        <ledger.jar>${project.build.directory}/${project.build.finalName}.jar</ledger.jar>
+                    </systemPropertyVariables>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
                 <version>${spotless.version}</version>
