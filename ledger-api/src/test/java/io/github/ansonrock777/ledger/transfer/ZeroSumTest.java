@@ -5,12 +5,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.ansonrock777.ledger.support.IntegrationTest;
 import io.github.ansonrock777.ledger.support.LedgerFixtures;
+import io.github.ansonrock777.ledger.support.PostgresTestDatabase;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Instant;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * T6: the deferred zero-sum trigger. Entries that do not add up to zero, or a transfer with fewer
@@ -27,6 +35,68 @@ class ZeroSumTest {
 
     @Autowired
     TransactionTemplate tx;
+
+    @Autowired
+    PostgreSQLContainer postgres;
+
+    @Test
+    void entriesCannotBeAddedToAnAlreadyCommittedTransfer() {
+        // A balanced pair keeps SUM = 0, so only "same transaction as the transfer" can stop this.
+        long transferId = fixtures.deposit(fixtures.newUserAccount(), 3_000);
+        long c = fixtures.newUserAccount();
+        long d = fixtures.newUserAccount();
+        fixtures.deposit(d, 1_000);
+
+        assertThatThrownBy(() -> tx.executeWithoutResult(status -> {
+                    fixtures.insertEntry(transferId, c, +1_000);
+                    fixtures.insertEntry(transferId, d, -1_000);
+                }))
+                .rootCause()
+                .hasMessageContaining("must be inserted in the transaction that created it");
+
+        assertThat(jdbc.sql("SELECT count(*) FROM entries WHERE transfer_id = :t")
+                        .param("t", transferId)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(2);
+        assertThat(fixtures.balance(c)).isZero();
+        assertThat(fixtures.balance(d)).isEqualTo(1_000);
+    }
+
+    /**
+     * Each zero-sum trigger must work on its own (defence in depth). Switch the other one off
+     * inside a transaction (DDL in Postgres is transactional), force the deferred checks to run
+     * now with SET CONSTRAINTS ALL IMMEDIATE, and roll everything back.
+     */
+    @ParameterizedTest
+    @CsvSource({"transfers, transfers_have_entries", "entries, entries_zero_sum"})
+    void eachZeroSumTriggerCatchesAnUnbalancedTransferOnItsOwn(String otherTable, String otherTrigger)
+            throws SQLException {
+        long asha = fixtures.newUserAccount();
+        long ravi = fixtures.newUserAccount();
+        long by = fixtures.staffUserId();
+        try (Connection owner = PostgresTestDatabase.connectAsOwner(postgres)) {
+            owner.setAutoCommit(false);
+            try (Statement st = owner.createStatement()) {
+                st.execute("ALTER TABLE " + otherTable + " DISABLE TRIGGER " + otherTrigger);
+                long t;
+                try (var rs = st.executeQuery(
+                        "INSERT INTO transfers (kind, initiated_by, idempotency_key, request_hash) VALUES ('TRANSFER', "
+                                + by + ", 'iso-" + UUID.randomUUID() + "', '" + "a".repeat(64)
+                                + "') RETURNING id")) {
+                    rs.next();
+                    t = rs.getLong(1);
+                }
+                st.execute("INSERT INTO entries (transfer_id, account_id, amount, balance_after, seq) VALUES (" + t
+                        + ", " + asha + ", -500, -500, 1), (" + t + ", " + ravi + ", 400, 400, 1)");
+                assertThatThrownBy(() -> st.execute("SET CONSTRAINTS ALL IMMEDIATE"))
+                        .isInstanceOf(SQLException.class)
+                        .hasMessageContaining("is unbalanced");
+            } finally {
+                owner.rollback();
+            }
+        }
+    }
 
     @Test
     void T6_unbalancedEntriesFailAtCommit() {

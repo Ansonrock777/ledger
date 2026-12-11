@@ -133,7 +133,9 @@ change task with AI off.
 1. Name the two layers that stop `UPDATE entries ...` and say which one stops a superuser.
    <details><summary>Answer</summary>Privileges: ledger_app has no UPDATE/DELETE/TRUNCATE
    ("permission denied"). Triggers: `BEFORE UPDATE OR DELETE` (per row) and `BEFORE TRUNCATE`
-   (per statement) raise "append-only"; triggers stop even the owner.</details>
+   (per statement) raise "append-only"; triggers stop even the owner's ordinary statements (a
+   superuser could still switch triggers off on purpose; the guard is against mistakes and the
+   app, not the database administrator).</details>
 2. Why does TRUNCATE need its own trigger?
    <details><summary>Answer</summary>TRUNCATE does not fire row-level DELETE triggers; it only
    fires statement-level TRUNCATE triggers.</details>
@@ -162,3 +164,6 @@ change task with AI off.
    <details><summary>Answer</summary>Two entries that sum to zero but use the wrong accounts, or a
    cached balance updated wrongly (the trigger checks entries, not accounts.balance): the
    integrity job (M4.5) catches the second.</details>
+6. Adding a balanced pair (+X, -X) to an OLD transfer keeps the sum at 0. What stops it?
+   <details><summary>Answer</summary>V6: an entry may only be inserted in the same transaction
+   that created its transfer (the transfer row's xmin must be the current transaction id).</details>

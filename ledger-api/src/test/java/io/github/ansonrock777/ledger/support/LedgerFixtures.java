@@ -7,6 +7,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -124,7 +125,11 @@ public class LedgerFixtures {
         if (id == null) {
             synchronized (this) {
                 if (staffUserId == null) {
-                    staffUserId = newUser("STAFF");
+                    // Own committed transaction: if the first caller's transaction rolls back,
+                    // the cached id must still point at a real row.
+                    TransactionTemplate own = new TransactionTemplate(tx.getTransactionManager());
+                    own.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+                    staffUserId = own.execute(status -> newUser("STAFF"));
                 }
                 id = staffUserId;
             }

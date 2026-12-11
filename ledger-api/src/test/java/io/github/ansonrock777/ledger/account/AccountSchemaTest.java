@@ -35,33 +35,29 @@ class AccountSchemaTest {
 
     @Test
     void secondOutsideAccountIsRefused() {
-        assertThatThrownBy(() -> jdbc.sql("INSERT INTO accounts (type) VALUES ('OUTSIDE')")
-                        .update())
-                .isInstanceOf(DataIntegrityViolationException.class)
-                .rootCause()
-                .hasMessageContaining("accounts_single_outside");
+        assertRefused(
+                "accounts_single_outside",
+                () -> jdbc.sql("INSERT INTO accounts (type) VALUES ('OUTSIDE')").update());
     }
 
     @Test
     void userAccountCannotBeCreatedWithNegativeBalance() {
         long owner = fixtures.newUser("USER");
-        assertThatThrownBy(() -> jdbc.sql("INSERT INTO accounts (owner_user_id, type, balance) VALUES (:o, 'USER', -1)")
+        assertRefused(
+                "accounts_balance_non_negative",
+                () -> jdbc.sql("INSERT INTO accounts (owner_user_id, type, balance) VALUES (:o, 'USER', -1)")
                         .param("o", owner)
-                        .update())
-                .isInstanceOf(DataIntegrityViolationException.class)
-                .rootCause()
-                .hasMessageContaining("accounts_balance_non_negative");
+                        .update());
     }
 
     @Test
     void userBalanceCannotBeUpdatedBelowZero() {
         long account = fixtures.newUserAccount();
-        assertThatThrownBy(() -> jdbc.sql("UPDATE accounts SET balance = -1 WHERE id = :id")
+        assertRefused(
+                "accounts_balance_non_negative",
+                () -> jdbc.sql("UPDATE accounts SET balance = -1 WHERE id = :id")
                         .param("id", account)
-                        .update())
-                .isInstanceOf(DataIntegrityViolationException.class)
-                .rootCause()
-                .hasMessageContaining("accounts_balance_non_negative");
+                        .update());
         assertThat(fixtures.balance(account)).isZero();
     }
 
@@ -80,10 +76,15 @@ class AccountSchemaTest {
 
     @Test
     void userAccountMustHaveAnOwnerAndOutsideMustNot() {
-        assertThatThrownBy(() ->
-                        jdbc.sql("INSERT INTO accounts (type) VALUES ('USER')").update())
-                .rootCause()
-                .hasMessageContaining("accounts_owner_matches_type");
+        assertRefused(
+                "accounts_owner_matches_type",
+                () -> jdbc.sql("INSERT INTO accounts (type) VALUES ('USER')").update());
+        long owner = fixtures.newUser("USER");
+        assertRefused(
+                "accounts_owner_matches_type",
+                () -> jdbc.sql("INSERT INTO accounts (owner_user_id, type) VALUES (:o, 'OUTSIDE')")
+                        .param("o", owner)
+                        .update());
     }
 
     @Test
@@ -107,5 +108,19 @@ class AccountSchemaTest {
                         .update())
                 .rootCause()
                 .hasMessageContaining("permission denied for table accounts");
+    }
+
+    /**
+     * Expects the statement to be refused, naming {@code constraint}. Runs in a transaction that is
+     * rolled back either way, so a broken guard cannot leave bad rows in the shared test database.
+     */
+    private void assertRefused(String constraint, Runnable statement) {
+        tx.executeWithoutResult(status -> {
+            status.setRollbackOnly();
+            assertThatThrownBy(statement::run)
+                    .isInstanceOf(DataIntegrityViolationException.class)
+                    .rootCause()
+                    .hasMessageContaining(constraint);
+        });
     }
 }

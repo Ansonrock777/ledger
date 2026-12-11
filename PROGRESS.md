@@ -7,6 +7,7 @@ Done: branch feat/M1-schema-zero-sum-immutability. V2 users + accounts (CHECK ba
 Checks: spotless:check ok; verify BUILD SUCCESS, Tests run: 43, Failures: 0 (new: AccountSchemaTest 8, PaiseNotDoubleTest 4, UserSeederTest 1, ImmutabilityTest 4 incl. T5, ZeroSumTest 5 incl. T6). Dev: jar on Compose DB applied V2-V4 as owner, health UP; demo users skipped (LEDGER_SEED_* not in .env yet).
 Decisions: D-025 to D-028; ADR-0002 (BIGINT paise).
 Learning: zero-sum, append-only, paise = explained; questions in docs/EXPLAIN-BACK.md.
+PR #4 review fixes: V6 (entries only in the transfer's own transaction; red first, then green; flyway_schema_history INSERT revoked) (D-029); each zero-sum trigger proved alone (other trigger disabled inside a rolled-back tx); ConstraintGuardsTest (10: idempotency key, reverse once, reversal link, bank reference, zero amount, seq, one entry per account, file sha, bank line id, BIGINT money columns, flyway history); refusal tests now run in rolled-back transactions; TRUNCATE assertions name the table; fixture bug fixed (staff user created in its own committed transaction). verify: Tests run: 56, Failures: 0.
 Half-done: none.
 Next: M2.1 transfer path.
 Open questions for Anson: add LEDGER_SEED_USER_PASSWORD and LEDGER_SEED_STAFF_PASSWORD to your .env (see .env.example) to get the demo logins.

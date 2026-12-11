@@ -22,7 +22,8 @@ class UserSeederTest {
 
     @Test
     void seedsDemoUsersWithBcryptHashesAndIsSafeToRunTwice() {
-        seeder.seed("user-secret", "staff-secret");
+        // The only test that seeds: the first run creates all three users.
+        assertThat(seeder.seed("user-secret", "staff-secret")).isEqualTo(3);
         int secondRun = seeder.seed("user-secret", "staff-secret");
         assertThat(secondRun).isZero();
 
@@ -42,5 +43,14 @@ class UserSeederTest {
                         WHERE u.username = 'asha' AND a.type = 'USER'
                         """).query(Long.class).single();
         assertThat(ashaAccounts).isEqualTo(1);
+        assertThat(accountsOf("ravi")).isEqualTo(1);
+        assertThat(accountsOf("staff")).as("staff gets no account").isZero();
+    }
+
+    private long accountsOf(String username) {
+        return jdbc.sql("SELECT count(*) FROM accounts a JOIN users u ON u.id = a.owner_user_id WHERE u.username = :u")
+                .param("u", username)
+                .query(Long.class)
+                .single();
     }
 }
