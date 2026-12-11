@@ -76,3 +76,24 @@ Rejected: add all starters now and exclude DB health.  ADR: none.  Decided by: C
 Decision: no code change. In Claude's session `java -jar` failed with `java.net.SocketException: Invalid argument: connect` (UnixDomainSockets, used by the JDK's NIO pipe on Windows); `-Djdk.net.unixdomain.tmpdir=C:\Temp\jdk-uds` fixed it. If it also happens in Anson's terminal, add that flag via `JAVA_TOOL_OPTIONS` or `.mvn/jvm.config`.
 Why: may be specific to Claude's sandbox; don't add a workaround for a problem not yet seen by the user.
 Rejected: baking the flag in now.  ADR: none.  Decided by: Claude.
+
+## D-016 (2026-12-11, task M0.2) Postgres image pinned to major 18
+Decision: `image: postgres:18` in docker-compose.yml (resolved to 18.7 on 2026-12-11). Data volume mounted at `/var/lib/postgresql` (the Postgres 18 image layout). M0.3 Testcontainers reads the same tag.
+Why: 18 is the version BUILD-PROMPT targets and is mature; Flyway and drivers lag a new major. Pinning the major gets patch fixes on pull, never a surprise major upgrade.
+Rejected: `postgres:19` (too new for Flyway support); `latest` (major can change under you); a full patch pin like `18.7` (more churn, no gain for a dev DB).  ADR: none.  Decided by: Claude, approved by Anson.
+
+## D-017 (2026-12-11, task M0.2) Secrets file is named `.env`, not `.env.local`
+Decision: Compose and scripts/db-*.ps1 read `.env` in the repo root. Anson renamed his `.env.local` to `.env`.
+Why: `docker compose` reads `.env` automatically; any other name would need `--env-file` on every command, and the 7A.2 commands should work as typed.
+Rejected: teaching the scripts to read `.env.local`.  ADR: none.  Decided by: Claude, approved by Anson.
+
+## D-018 (2026-12-11, task M0.2) Init script turns off statement logging before CREATE ROLE
+Decision: db/init/01-roles.sh runs `SET log_statement = 'none';` before `CREATE ROLE ... PASSWORD`.
+Why: the server runs with `-c log_statement=ddl`, and the init step uses the same flags, so the first live run printed the ledger_app password into `docker compose logs`. Found and fixed in M0.2; checked on a throwaway stack (no statement logged). The leaked line lived only in that container's log, removed by `docker compose down`.
+Review follow-up (PR #2): also `SET log_min_error_statement = 'panic'`, because a *failing* statement is logged with its full text even when `log_statement` is off. The leaked password was not rotated: the DB is local-only and the log is gone; rotate with `ALTER ROLE ledger_app PASSWORD ...` plus `.env` if wanted.
+Rejected: dropping `log_statement=ddl` (useful for learning, as BUILD-PROMPT suggests); creating the role with a pre-hashed password (more moving parts).  ADR: none.  Decided by: Claude.
+
+## D-019 (2026-12-11, task M0.2) Autonomous mode: no questions, Claude reviews and merges PRs
+Decision: Claude no longer asks Anson explain-back or check-in questions; explain-back questions go to docs/EXPLAIN-BACK.md for later study. Claude commits, pushes, opens PRs, reviews each with the `/pr-review-toolkit:review-pr` skill, fixes findings, squash-merges, and continues to the next task until the project is done. A PR may cover several related tasks. Supersedes the "Anson merges" part of D-010.
+Why: Anson's own chat message on 2026-12-11 ("You can commit you can PR to main and then review the PR using ... /pr-review-toolkit:review-pr ... accept it ... and then move forward with the next few tasks ... just complete the whole project"); this is his in-the-moment permission under his global "never commit or push unless I ask" rule. He prefers to pick the important questions himself after the build.
+Rejected: keep per-task chat quizzes and manual merges.  ADR: none.  Decided by: Anson.
