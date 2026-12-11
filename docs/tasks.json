@@ -301,9 +301,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M4.4-history-as-of; D-036; plans in docs/explain/as-of-balance.txt."
     },
     {
       "id": "M4.5",

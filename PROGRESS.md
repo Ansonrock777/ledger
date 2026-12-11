@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 8 · Task M4.4 History and as-of balance · done (PR)
+Done: branch feat/M4.4-history-as-of. GET /accounts/{id}/entries (keyset, cap 100), GET /accounts/{id}/balance?at= (instant or Kolkata date). account/AsOfBalance (linear, binary search, TreeMap). LedgerFixtures.transferAt (chosen created_at). docs/explain/as-of-balance.sql + .txt (EXPLAIN ANALYZE BUFFERS on 200,000 entries, rolled back; dev DB left empty).
+Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 116, Failures: 0 (new: HistoryApiTest 7, AsOfBalanceTest 2).
+Decisions: D-036.
+Learning: as-of balance and B-tree, binary search, sorted maps = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M4.5 integrity job and T7.
+Open questions for Anson: none.
+
 ## 2026-12-11 · Session 8 · Task M4.3 Reversal · done (PR)
 Done: branch feat/M4.3-reversal. POST /transfers/{id}/reverse (STAFF), TransferService.reverse (TRANSFER only, via post: locks, funds check, audit), 409 from the reverse-once index (also under a 10-way race), reversal request hash names the reversed transfer.
 Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 107, Failures: 0 (new: ReversalTest 8, RequestHashTest +1). PR #9 review: same-key reversals racing could get 409 instead of a replay; fixed (reverse runs the posting in its own transaction, then looks the key up in a new one).

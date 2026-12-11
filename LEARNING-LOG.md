@@ -14,7 +14,7 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Deadlocks and lock ordering · explained · 2026-12-11 · M3.2
 - Cached vs derived balance · not started · — · M4.5
 - Hot account contention · not started · — · M9.1
-- As-of balance and B-tree indexes · not started · — · M4.4
+- As-of balance and B-tree indexes · explained · 2026-12-11 · M4.4
 - Audit trail · explained · 2026-12-11 · M4.2
 - Authentication vs authorisation, BOLA/IDOR · explained · 2026-12-11 · M4.1
 - Reconciliation and the five break types · not started · — · M5 to M7
@@ -27,8 +27,8 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Big-O · not started · — · all engine tasks
 - Hash map / set · not started · — · M5.2
 - Sorting + two pointers · not started · — · M6.1
-- Trees and sorted maps · not started · — · M4.4
-- Binary search · not started · — · M4.4
+- Trees and sorted maps · explained · 2026-12-11 · M4.4
+- Binary search · explained · 2026-12-11 · M4.4
 - 1D and 2D dynamic programming (edit distance) · not started · — · M6.2
 - Backtracking / subset sum · not started · — · M7.1
 - Intervals · not started · — · M6.1

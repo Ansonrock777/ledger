@@ -1,0 +1,85 @@
+=== As-of balance (AccountRepository.balanceAt) ===
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual rows=1.00 loops=1)
+   Buffers: shared hit=5, local hit=8
+   InitPlan 1
+     ->  Seq Scan on acc (actual rows=1.00 loops=1)
+           Filter: (n = 500)
+           Rows Removed by Filter: 999
+           Buffers: local hit=8
+   ->  Incremental Sort (actual rows=1.00 loops=1)
+         Sort Key: entries.created_at DESC, entries.seq DESC
+         Presorted Key: entries.created_at
+         Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+         Buffers: shared hit=5, local hit=8
+         ->  Index Scan Backward using entries_account_created_idx on entries (actual rows=2.00 loops=1)
+               Index Cond: ((account_id = (InitPlan 1).col1) AND (created_at <= '2026-01-01 00:01:40+00'::timestamp with time zone))
+               Index Searches: 1
+               Buffers: shared hit=5, local hit=8
+ Planning:
+   Buffers: shared hit=67
+ Planning Time: 0.237 ms
+ Execution Time: 0.105 ms
+(20 rows)
+
+=== History page (AccountRepository.entries, keyset) ===
+                                          QUERY PLAN                                          
+----------------------------------------------------------------------------------------------
+ Limit (actual rows=50.00 loops=1)
+   Buffers: shared hit=253, local hit=8
+   InitPlan 1
+     ->  Seq Scan on acc (actual rows=1.00 loops=1)
+           Filter: (n = 500)
+           Rows Removed by Filter: 999
+           Buffers: local hit=8
+   ->  Sort (actual rows=50.00 loops=1)
+         Sort Key: e.seq
+         Sort Method: quicksort  Memory: 31kB
+         Buffers: shared hit=253, local hit=8
+         ->  Nested Loop (actual rows=50.00 loops=1)
+               Buffers: shared hit=253, local hit=8
+               ->  Bitmap Heap Scan on entries e (actual rows=50.00 loops=1)
+                     Recheck Cond: ((account_id = (InitPlan 1).col1) AND (seq > 150))
+                     Heap Blocks: exact=50
+                     Buffers: shared hit=53, local hit=8
+                     ->  Bitmap Index Scan on entries_account_seq (actual rows=50.00 loops=1)
+                           Index Cond: ((account_id = (InitPlan 1).col1) AND (seq > 150))
+                           Index Searches: 1
+                           Buffers: shared hit=3, local hit=8
+               ->  Index Scan using transfers_pkey on transfers t (actual rows=1.00 loops=50)
+                     Index Cond: (id = e.transfer_id)
+                     Index Searches: 50
+                     Buffers: shared hit=200
+ Planning:
+   Buffers: shared hit=98
+ Planning Time: 0.267 ms
+ Execution Time: 0.310 ms
+(29 rows)
+
+=== For contrast: OFFSET paging reads and throws away the skipped rows ===
+                                           QUERY PLAN                                            
+-------------------------------------------------------------------------------------------------
+ Limit (actual rows=50.00 loops=1)
+   Buffers: shared hit=204, local hit=8
+   InitPlan 1
+     ->  Seq Scan on acc (actual rows=1.00 loops=1)
+           Filter: (n = 500)
+           Rows Removed by Filter: 999
+           Buffers: local hit=8
+   ->  Sort (actual rows=200.00 loops=1)
+         Sort Key: e.seq
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=204, local hit=8
+         ->  Bitmap Heap Scan on entries e (actual rows=200.00 loops=1)
+               Recheck Cond: (account_id = (InitPlan 1).col1)
+               Heap Blocks: exact=200
+               Buffers: shared hit=204, local hit=8
+               ->  Bitmap Index Scan on entries_account_created_idx (actual rows=200.00 loops=1)
+                     Index Cond: (account_id = (InitPlan 1).col1)
+                     Index Searches: 1
+                     Buffers: shared hit=4, local hit=8
+ Planning Time: 0.048 ms
+ Execution Time: 0.268 ms
+(21 rows)
+
