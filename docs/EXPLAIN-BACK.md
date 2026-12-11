@@ -337,8 +337,10 @@ change task with AI off.
    <details><summary>Answer</summary>Reading one row is O(1); summing every entry is O(n) and grows forever.
    The entries stay the truth; the integrity job proves the cache still agrees with them.</details>
 2. Why does the check run in REPEATABLE READ?
-   <details><summary>Answer</summary>All its queries see one snapshot. In READ COMMITTED a transfer could
-   commit between "read balances" and "sum entries", and a correct ledger would look broken.</details>
+   <details><summary>Answer</summary>All five queries see one snapshot, so the report is the ledger at one
+   moment. Each single SQL statement is already consistent on its own; the snapshot matters as soon as a
+   rule compares the results of two queries. (Bonus: why does `daily()` need its own @Transactional?
+   A call on `this` skips Spring's proxy.)</details>
 3. Why is `transfers_posted` incremented in `afterCommit` and not right after the INSERTs?
    <details><summary>Answer</summary>The transaction can still roll back (insufficient funds, the deferred
    zero-sum trigger, a lost connection). Only a commit moved money.</details>

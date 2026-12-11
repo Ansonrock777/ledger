@@ -33,16 +33,21 @@ public class BalanceIntegrityJob {
         this.jdbc = jdbc;
     }
 
-    /** Daily at 02:00 Kolkata time. In Project B a scheduler module replaces @Scheduled. */
+    /**
+     * Daily at 02:00 Kolkata time. In Project B a scheduler module replaces @Scheduled. Annotated
+     * itself because daily() calls check() on {@code this}, which skips Spring's proxy, so the
+     * annotation on check() would not apply (PR #11 review).
+     */
     @Scheduled(cron = "0 0 2 * * *", zone = "Asia/Kolkata")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     void daily() {
         check();
     }
 
     /**
-     * REPEATABLE READ: every query below sees the same snapshot. Under READ COMMITTED a transfer
-     * committing between two queries could make a correct ledger look wrong (balance read before
-     * it, entries read after it). Read-only: the check never changes anything.
+     * REPEATABLE READ: all five queries see ONE snapshot, so the report describes the ledger at a
+     * single moment (each statement alone is consistent anyway; this keeps rules comparable, e.g.
+     * a future rule that compares the results of two queries). Read-only: it never changes data.
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Report check() {
