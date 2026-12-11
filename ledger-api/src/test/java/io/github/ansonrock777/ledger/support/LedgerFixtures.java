@@ -4,6 +4,8 @@ import io.github.ansonrock777.ledger.security.LedgerUser;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -122,6 +124,24 @@ public class LedgerFixtures {
 
     /** Inserts one entry with the next sequence number and updates the cached balance. */
     public void insertEntry(long transferId, long accountId, long amount) {
+        insertEntry(transferId, accountId, amount, null);
+    }
+
+    /**
+     * A user-to-user transfer whose entries carry a chosen created_at (as-of tests). Keep the times
+     * non-decreasing per account and later than the accounts' earlier entries (the integrity rule).
+     */
+    public long transferAt(long fromAccountId, long toAccountId, long paise, Instant createdAt) {
+        return tx.execute(status -> {
+            long transferId = insertTransferRow("TRANSFER", null);
+            for (long id : List.of(Math.min(fromAccountId, toAccountId), Math.max(fromAccountId, toAccountId))) {
+                insertEntry(transferId, id, id == fromAccountId ? -paise : paise, createdAt);
+            }
+            return transferId;
+        });
+    }
+
+    private void insertEntry(long transferId, long accountId, long amount, Instant createdAt) {
         record Account(long balance, long entrySeq) {}
         Account a = jdbc.sql("SELECT balance, entry_seq FROM accounts WHERE id = :id FOR UPDATE")
                 .param("id", accountId)
@@ -130,9 +150,10 @@ public class LedgerFixtures {
         long balanceAfter = a.balance() + amount;
         long seq = a.entrySeq() + 1;
         jdbc.sql("""
-                        INSERT INTO entries (transfer_id, account_id, amount, balance_after, seq)
-                        VALUES (:t, :a, :amount, :after, :seq)
+                        INSERT INTO entries (transfer_id, account_id, amount, balance_after, seq, created_at)
+                        VALUES (:t, :a, :amount, :after, :seq, COALESCE(CAST(:at AS timestamptz), clock_timestamp()))
                         """)
+                .param("at", createdAt == null ? null : createdAt.atOffset(ZoneOffset.UTC))
                 .param("t", transferId)
                 .param("a", accountId)
                 .param("amount", amount)

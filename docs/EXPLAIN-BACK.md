@@ -307,3 +307,26 @@ change task with AI off.
 5. Break question: remove `|r<id>` from the reversal request hash. Which test goes red?
    <details><summary>Answer</summary>`ReversalTest.sameKeyForADifferentReversalIs409NotAWrongReplay`
    (and `RequestHashTest.aReversalHashAlsoNamesTheReversedTransferAndOtherKindsAreUnchanged`).</details>
+
+## M4.4 History and as-of balance
+
+1. Why keyset paging (`seq > afterSeq`) instead of `OFFSET`?
+   <details><summary>Answer</summary>OFFSET N makes the database read and throw away N rows every page
+   (see the third plan in docs/explain/as-of-balance.txt: 200 rows read for 50 returned), and a new entry
+   arriving between two requests shifts rows across pages. Keyset jumps straight to the next seq in the
+   B-tree and is stable.</details>
+2. What does "2026-12-11" mean as `at`, and why minus one microsecond?
+   <details><summary>Answer</summary>The end of 11 Dec in Kolkata = 2026-12-11T18:29:59.999999Z. The query
+   is `created_at <= at`; Postgres stores microseconds, so start-of-next-day minus 1 microsecond includes
+   the whole day and nothing of the next.</details>
+3. Two entries have the same created_at. Which balance_after is the answer, and how does each of the three
+   Java versions get it right?
+   <details><summary>Answer</summary>The later one (higher seq). Linear: keeps overwriting while at <= t.
+   Binary search: searches the UPPER bound (first entry after t) and takes the one before it.
+   TreeMap: `put` in seq order overwrites the same key, so the map holds the later balance.</details>
+4. Why `(lo + hi) >>> 1` instead of `(lo + hi) / 2`?
+   <details><summary>Answer</summary>`lo + hi` can overflow int for huge lists and go negative; the
+   unsigned shift treats the sum as unsigned, so the midpoint stays correct.</details>
+5. Break question: change the SQL to `ORDER BY seq DESC LIMIT 1` without the created_at filter. Which test goes red?
+   <details><summary>Answer</summary>`HistoryApiTest.asOfBalanceIncludingEntriesAtTheSameInstant` and
+   `sqlAsOfEqualsBinarySearchOverTheSameEntries` (it would always return the newest balance).</details>
