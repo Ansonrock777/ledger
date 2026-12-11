@@ -330,3 +330,24 @@ change task with AI off.
 5. Break question: change the SQL to `ORDER BY seq DESC LIMIT 1` without the created_at filter. Which test goes red?
    <details><summary>Answer</summary>`HistoryApiTest.asOfBalanceIncludingEntriesAtTheSameInstant` and
    `sqlAsOfEqualsBinarySearchOverTheSameEntries` (it would always return the newest balance).</details>
+
+## M4.5 Integrity job and random-operation test
+
+1. Why keep a cached balance at all if it can drift from the entries?
+   <details><summary>Answer</summary>Reading one row is O(1); summing every entry is O(n) and grows forever.
+   The entries stay the truth; the integrity job proves the cache still agrees with them.</details>
+2. Why does the check run in REPEATABLE READ?
+   <details><summary>Answer</summary>All its queries see one snapshot. In READ COMMITTED a transfer could
+   commit between "read balances" and "sum entries", and a correct ledger would look broken.</details>
+3. Why is `transfers_posted` incremented in `afterCommit` and not right after the INSERTs?
+   <details><summary>Answer</summary>The transaction can still roll back (insufficient funds, the deferred
+   zero-sum trigger, a lost connection). Only a commit moved money.</details>
+4. What does T7 check that the integrity job alone would not?
+   <details><summary>Answer</summary>That each outcome is the RIGHT one: a model predicts 201 vs 422 vs 409
+   vs 400 for every operation. Books can be internally consistent and still wrong (e.g. a 422 that should
+   have been a 201).</details>
+5. T7 fails with "seed 12345". How do you replay exactly that run?
+   <details><summary>Answer</summary>`.\mvnw.cmd test "-Dtest=RandomOperationsTest" "-Dprop.seed=12345"`
+   (keep the quotes in PowerShell).</details>
+6. Break question: remove the `lag()` rule from the integrity job. Which test goes red?
+   <details><summary>Answer</summary>`IntegrityTest.catchesTimeGoingBackwardsAsSeqGoesUp`.</details>

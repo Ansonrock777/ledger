@@ -33,7 +33,7 @@ class SecurityConfig {
                 (request, response, e) -> problem(response, 403, "Forbidden", "You are not allowed to do this.");
         http.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health", "/error")
                         .permitAll()
-                        .requestMatchers("/admin/**")
+                        .requestMatchers("/admin/**", "/actuator/**")
                         .hasRole("STAFF")
                         .requestMatchers(HttpMethod.POST, "/deposits", "/withdrawals", "/transfers/*/reverse")
                         .hasRole("STAFF")

@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 8 · Task M4.5 Integrity job and T7 · done (PR), passes=false until M7.2
+Done: branch feat/M4.5-integrity-t7. integrity/BalanceIntegrityJob (5 rules, REPEATABLE READ, daily 02:00 IST, ERROR log), GET /admin/integrity, @EnableScheduling. Counters transfers_posted{kind} (after commit) and idempotent_replays; /actuator/metrics STAFF only. Tests: IntegrityTest 5 (clean + one per kind of damage, rolled back), MetricsTest 1, RandomOperationsTest 2 (T7 sequential with model, T7 concurrent). SecurityTest: STAFF on /admin/integrity is now 200 (was the planned 404), metrics 401/403 for others.
+Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 124, Failures: 0.
+Decisions: D-037.
+Learning: cached vs derived balance, observability basics = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: breaks_open gauge waits for the breaks table (M7.2).
+Next: M4.6 crash test T4.
+Open questions for Anson: none.
+
 ## 2026-12-11 · Session 8 · Task M4.4 History and as-of balance · done (PR)
 Done: branch feat/M4.4-history-as-of. GET /accounts/{id}/entries (keyset, cap 100), GET /accounts/{id}/balance?at= (instant or Kolkata date). account/AsOfBalance (linear, binary search, TreeMap). LedgerFixtures.transferAt (chosen created_at). docs/explain/as-of-balance.sql + .txt (EXPLAIN ANALYZE BUFFERS on 200,000 entries, rolled back; dev DB left empty).
 Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 116, Failures: 0 (new: HistoryApiTest 7, AsOfBalanceTest 2).
