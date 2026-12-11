@@ -17,7 +17,7 @@ import org.springframework.stereotype.Repository;
 class ReviewRepository {
 
     /** A bank statement line as the reviewer sees it (plus = money in). */
-    record LineView(
+    record BankLineView(
             long id,
             long statementId,
             String bankLineId,
@@ -30,7 +30,7 @@ class ReviewRepository {
      * A ledger entry as the reviewer sees it, in the bank's view (deposit = plus), with the
      * customer account on the other side of the transfer.
      */
-    record EntryView(
+    record BookEntryView(
             long id,
             long transferId,
             String kind,
@@ -44,8 +44,8 @@ class ReviewRepository {
             long runId,
             String rule,
             String status,
-            LineView line,
-            List<EntryView> entries,
+            BankLineView line,
+            List<BookEntryView> entries,
             Instant createdAt) {}
 
     record BreakView(
@@ -53,8 +53,8 @@ class ReviewRepository {
             long runId,
             String type,
             String status,
-            LineView line,
-            EntryView entry,
+            BankLineView line,
+            BookEntryView entry,
             String note,
             Long explainedBy,
             Instant explainedAt,
@@ -211,7 +211,7 @@ class ReviewRepository {
      * Unmatched OUTSIDE entries that could belong to this line: same amount within the window, or
      * the same reference letters and digits. A hint for the reviewer, nothing is decided here.
      */
-    List<EntryView> candidateEntries(LineView line, int windowDays) {
+    List<BookEntryView> candidateEntries(BankLineView line, int windowDays) {
         return jdbc.sql(ENTRY_SQL + """
                         JOIN accounts a ON a.id = e.account_id AND a.type = 'OUTSIDE'
                         WHERE t.kind IN ('DEPOSIT', 'WITHDRAWAL')
@@ -276,10 +276,10 @@ class ReviewRepository {
 
     // ---------- rows ----------
 
-    private LineView line(long id) {
+    private BankLineView line(long id) {
         return jdbc.sql("SELECT " + LINE_COLUMNS + " FROM statement_lines l WHERE l.id = :id")
                 .param("id", id)
-                .query((rs, n) -> new LineView(
+                .query((rs, n) -> new BankLineView(
                         rs.getLong("id"),
                         rs.getLong("statement_id"),
                         rs.getString("bank_line_id"),
@@ -290,15 +290,15 @@ class ReviewRepository {
                 .single();
     }
 
-    private EntryView entry(long id) {
+    private BookEntryView entry(long id) {
         return jdbc.sql(ENTRY_SQL + " WHERE e.id = :id")
                 .param("id", id)
                 .query(ReviewRepository::entry)
                 .single();
     }
 
-    private static EntryView entry(ResultSet rs, int n) throws SQLException {
-        return new EntryView(
+    private static BookEntryView entry(ResultSet rs, int n) throws SQLException {
+        return new BookEntryView(
                 rs.getLong("id"),
                 rs.getLong("transfer_id"),
                 rs.getString("kind"),

@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 8 · Tasks M8.0-M8.1 UI decisions, scaffold and typed client · done (PR), passes=false (Anson's steps)
+Done: branch feat/M8.0-M8.1-ui-scaffold. Backend: springdoc 3.2.1, CORS for the UI origin, OpenAPI security scheme, OpenApiSnapshotTest (snapshot + CORS), review records renamed BankLineView/BookEntryView (schema clash). review-ui: create-next-app 16.5.1, libraries from 8.2, design tokens + IBM Plex, providers (Query, themes, toasts, auth), typed openapi-fetch client with in-memory Basic credentials, formatPaise + unit tests, sign-in calling GET /me. docs/proposals/ci-frontend.md.
+Checks: backend verify BUILD SUCCESS (surefire 185, failsafe 2, 0 failures); review-ui lint ok, typecheck ok, build ok, unit tests 2 passed.
+Decisions: D-044, D-045.
+Learning: questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M8.2-M8.3 breaks list, detail and actions.
+Open questions for Anson: (1) confirm the UI library picks (M8.0; /pick-ui-library is not installed); (2) say yes to the CI frontend job in docs/proposals/ci-frontend.md (M8.1).
+
 ## 2026-12-11 · Session 8 · Task M7.3 Generator and T8 · done (PR)
 Done: branch feat/M7.3-generator-t8. reconciliation/demo: ScenarioGenerator (seeded scenario + CSV + ground truth), ScenarioLoader (books via TransferService), DemoDataRunner (profile demo). DevUserSeedRunner ordered before it. T8ReconciliationTest (own database, exact ground truth), ScenarioGeneratorTest (determinism, engine = ground truth for 200 seeds), GeneratedStatementTest (CSV passes the strict parser; it caught unquoted commas). demo-data/ git-ignored.
 Checks: spotless ok; verify BUILD SUCCESS locally, surefire Tests run: 183, failsafe 2, Failures: 0.

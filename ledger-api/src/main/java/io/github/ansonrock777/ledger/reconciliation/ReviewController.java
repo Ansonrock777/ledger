@@ -2,8 +2,8 @@ package io.github.ansonrock777.ledger.reconciliation;
 
 import io.github.ansonrock777.ledger.audit.AuditLog;
 import io.github.ansonrock777.ledger.common.ApiProblem;
+import io.github.ansonrock777.ledger.reconciliation.ReviewRepository.BookEntryView;
 import io.github.ansonrock777.ledger.reconciliation.ReviewRepository.BreakView;
-import io.github.ansonrock777.ledger.reconciliation.ReviewRepository.EntryView;
 import io.github.ansonrock777.ledger.reconciliation.ReviewRepository.MatchView;
 import io.github.ansonrock777.ledger.reconciliation.engine.BreakType;
 import io.github.ansonrock777.ledger.reconciliation.engine.Settings;
@@ -39,7 +39,7 @@ class ReviewController {
 
     record BreakList(Map<String, Long> counts, List<BreakView> items) {}
 
-    record BreakDetail(BreakView breakInfo, List<EntryView> candidateEntries) {}
+    record BreakDetail(BreakView breakInfo, List<BookEntryView> candidateEntries) {}
 
     record ExplainRequest(@NotBlank @Size(max = 1000) String note) {}
 
@@ -117,7 +117,7 @@ class ReviewController {
     BreakDetail breakDetail(@PathVariable long id) {
         BreakView b =
                 review.breakView(id).orElseThrow(() -> ApiProblem.notFound("Break %d does not exist.".formatted(id)));
-        List<EntryView> candidates =
+        List<BookEntryView> candidates =
                 b.line() == null ? List.of() : review.candidateEntries(b.line(), Settings.DEFAULTS.dateWindowDays());
         return new BreakDetail(b, candidates);
     }

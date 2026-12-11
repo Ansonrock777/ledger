@@ -439,3 +439,18 @@ change task with AI off.
 5. Break question: change the typo line's date from 5 days off to 1 day off. What happens, and why is that correct?
    <details><summary>Answer</summary>AMOUNT_DATE (surest first) confirms it on amount and date alone before FUZZY_REF
    looks at it; the ground truth (FUZZY_REF suggestion) no longer matches and T8 fails.</details>
+
+## M8.0-M8.1 UI scaffold and typed client
+
+1. Where are the staff member's credentials kept, and why not in localStorage?
+   <details><summary>Answer</summary>In a module variable (api/client.ts) and React state. Any script on the page
+   (an XSS bug, a bad dependency) can read localStorage; memory dies with the tab. Cost: a reload signs out.</details>
+2. How does the UI know the shape of `/breaks` without anyone typing an interface by hand?
+   <details><summary>Answer</summary>springdoc writes the OpenAPI document; it is snapshotted to review-ui/openapi.json;
+   openapi-typescript turns it into schema.d.ts; openapi-fetch checks every call against it at compile time.</details>
+3. Why does `formatPaise` build a decimal string instead of dividing by 100?
+   <details><summary>Answer</summary>Dividing gives a double: above 2^53 paise it can no longer hold every value, and
+   0.1 + 0.2 style errors appear. The string keeps every digit; Intl.NumberFormat formats it exactly.</details>
+4. What does CORS protect here, and what does it not?
+   <details><summary>Answer</summary>It stops OTHER websites' scripts from reading API responses in a user's browser.
+   It is not authentication: curl ignores CORS, so the API still checks Basic credentials on every request.</details>

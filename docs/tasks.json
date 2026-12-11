@@ -487,9 +487,9 @@
         "Anson agrees"
       ],
       "tests": [],
-      "status": "todo",
+      "status": "done",
       "passes": false,
-      "notes": "pick-ui-library skill was not installed at S0; fallback picks apply unless installed."
+      "notes": "PR feat/M8.0-M8.1-ui-scaffold; D-044. passes=false: /pick-ui-library is not installed, so the section 8.2 fallback picks were used; waiting for Anson to agree."
     },
     {
       "id": "M8.1",
@@ -506,9 +506,9 @@
         "One page calls GET /me with typed data"
       ],
       "tests": [],
-      "status": "todo",
+      "status": "done",
       "passes": false,
-      "notes": ""
+      "notes": "PR feat/M8.0-M8.1-ui-scaffold; D-044, D-045. passes=false only for the CI frontend job: proposal in docs/proposals/ci-frontend.md waits for Anson (CI changes need his yes)."
     },
     {
       "id": "M8.2",
