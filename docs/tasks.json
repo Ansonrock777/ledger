@@ -523,9 +523,9 @@
         "Works against the seeded data from M7.3"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M8.2-M8.3-review-screens; D-046. Checked by hand against scripts/review-stack.ps1 data."
     },
     {
       "id": "M8.3",
@@ -540,9 +540,9 @@
         "Toasts and data refetch after each action"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M8.2-M8.3-review-screens; D-046."
     },
     {
       "id": "M8.4",

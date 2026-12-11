@@ -454,3 +454,21 @@ change task with AI off.
 4. What does CORS protect here, and what does it not?
    <details><summary>Answer</summary>It stops OTHER websites' scripts from reading API responses in a user's browser.
    It is not authentication: curl ignores CORS, so the API still checks Basic credentials on every request.</details>
+
+## M8.2-M8.3 Break list, detail and actions
+
+1. Why are `j`/`k` ignored while focus is in a text box?
+   <details><summary>Answer</summary>Otherwise typing "jk" in an explanation would jump between rows. `isTyping` checks
+   the event target (input, textarea, select, contenteditable) before acting.</details>
+2. A difference is shown with a yellow background. Why also write "differs from the bank"?
+   <details><summary>Answer</summary>Colour alone fails people who cannot see it (WCAG 1.4.1) and screen readers; the
+   words carry the meaning, the colour only helps the eye.</details>
+3. After "Save explanation", how does the list know the open count changed?
+   <details><summary>Answer</summary>The mutation's onSuccess invalidates every "breaks", "break", "matches" and "match"
+   query, so TanStack Query fetches them again from the API (the API is the truth, not local state).</details>
+4. Why is the note rendered with `{b.note}` and never `dangerouslySetInnerHTML`?
+   <details><summary>Answer</summary>React escapes text, so a note like `<img onerror=...>` shows as characters instead of
+   running as script (stored XSS).</details>
+5. Why do the detail pages need `<Suspense>` in Next 16?
+   <details><summary>Answer</summary>With Cache Components, reading the URL is request-time data; Next prerenders the
+   static shell and streams the part that needs the URL, which must sit inside a Suspense boundary.</details>
