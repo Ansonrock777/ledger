@@ -260,8 +260,9 @@ change task with AI off.
    user's id (from the BCrypt-checked login, not the request) with the account's owner.</details>
 3. Why is CSRF protection switched off, and what change would force us to switch it back on?
    <details><summary>Answer</summary>The browser never adds our credentials by itself: the client
-   puts the Basic header on each request, so a forged cross-site request has no credentials. If the
-   UI moved to a session cookie, the browser would send it automatically and CSRF would matter.</details>
+   puts the Basic header on each request, and the 401 omits `WWW-Authenticate: Basic`, so the browser
+   never caches credentials and a forged cross-site request has none. With that header (or a session
+   cookie) the browser would attach credentials by itself and CSRF would matter.</details>
 4. Why does a STAFF member get 403 on `POST /transfers` from a customer's account?
    <details><summary>Answer</summary>A transfer is the owner spending their own money. STAFF move
    money only through deposits, withdrawals and reversals (BUILD-PROMPT 6.1 step 1), which leave
