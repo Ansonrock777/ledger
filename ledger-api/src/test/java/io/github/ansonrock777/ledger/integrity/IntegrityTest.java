@@ -8,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.ansonrock777.ledger.integrity.BalanceIntegrityJob.Report;
 import io.github.ansonrock777.ledger.support.IntegrationTest;
 import io.github.ansonrock777.ledger.support.LedgerFixtures;
+import io.github.ansonrock777.ledger.transfer.Posting;
+import io.github.ansonrock777.ledger.transfer.TransferService;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.function.Consumer;
@@ -39,6 +41,9 @@ class IntegrityTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    TransferService transfers;
 
     @Test
     void theLedgerBuiltByAllTestsSoFarIsConsistent() throws Exception {
@@ -101,6 +106,35 @@ class IntegrityTest {
 
         assertThat(report.problems())
                 .contains("account %d seq 2: created_at is earlier than seq 1's".formatted(source));
+    }
+
+    @Test
+    void aClockThatStepsBackCannotMakeTimeGoBackwardsInTheLedger() {
+        long source = fixtures.newUserAccount();
+        long asha = fixtures.newUserAccount();
+        fixtures.deposit(source, 10_000);
+        // Asha's last entry is "an hour from now", as if the clock had been ahead and then stepped back.
+        Instant ahead = Instant.now().plus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MICROS);
+        fixtures.transferAt(source, asha, 1_000, ahead);
+
+        transfers.post(new Posting(
+                "TRANSFER",
+                asha,
+                fixtures.newUserAccount(),
+                300,
+                fixtures.ownerOf(asha),
+                "clock-" + ahead,
+                null,
+                null,
+                null));
+
+        Instant newest = jdbc.sql("SELECT created_at FROM entries WHERE account_id = :a AND seq = 2")
+                .param("a", asha)
+                .query((rs, n) ->
+                        rs.getObject(1, java.time.OffsetDateTime.class).toInstant())
+                .single();
+        assertThat(newest).isAfterOrEqualTo(ahead);
+        assertThat(job.check().problems()).isEmpty();
     }
 
     @Test

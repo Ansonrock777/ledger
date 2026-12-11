@@ -167,7 +167,8 @@ public class LedgerFixtures {
         long seq = a.entrySeq() + 1;
         jdbc.sql("""
                         INSERT INTO entries (transfer_id, account_id, amount, balance_after, seq, created_at)
-                        VALUES (:t, :a, :amount, :after, :seq, COALESCE(CAST(:at AS timestamptz), clock_timestamp()))
+                        VALUES (:t, :a, :amount, :after, :seq, COALESCE(CAST(:at AS timestamptz), GREATEST(clock_timestamp(),
+                                    (SELECT p.created_at FROM entries p WHERE p.account_id = :a AND p.seq = :seq - 1))))
                         """)
                 .param("at", createdAt == null ? null : createdAt.atOffset(ZoneOffset.UTC))
                 .param("t", transferId)

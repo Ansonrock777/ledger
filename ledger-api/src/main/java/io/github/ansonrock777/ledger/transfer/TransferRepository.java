@@ -85,8 +85,13 @@ class TransferRepository {
 
     void insertEntry(long transferId, long accountId, long amount, long balanceAfter, long seq) {
         jdbc.sql("""
-                        INSERT INTO entries (transfer_id, account_id, amount, balance_after, seq)
-                        VALUES (:t, :a, :amount, :after, :seq)
+                        INSERT INTO entries (transfer_id, account_id, amount, balance_after, seq, created_at)
+                        VALUES (:t, :a, :amount, :after, :seq,
+                                -- Never earlier than the account's previous entry, even if the server
+                                -- clock steps back (NTP, VM time sync): as-of queries rely on time
+                                -- growing with seq (BUILD-PROMPT 5.5). One unique-index lookup.
+                                GREATEST(clock_timestamp(),
+                                         (SELECT p.created_at FROM entries p WHERE p.account_id = :a AND p.seq = :seq - 1)))
                         """)
                 .param("t", transferId)
                 .param("a", accountId)
