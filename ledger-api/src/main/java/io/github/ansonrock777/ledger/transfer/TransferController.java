@@ -3,6 +3,7 @@ package io.github.ansonrock777.ledger.transfer;
 import io.github.ansonrock777.ledger.account.AccountRepository;
 import io.github.ansonrock777.ledger.account.AccountRepository.Account;
 import io.github.ansonrock777.ledger.common.ApiProblem;
+import io.github.ansonrock777.ledger.security.LedgerUser;
 import io.github.ansonrock777.ledger.transfer.TransferService.PostResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -11,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -38,9 +40,10 @@ class TransferController {
 
     @PostMapping("/transfers")
     ResponseEntity<TransferView> transfer(
-            @RequestHeader(IDEMPOTENCY_KEY) String idempotencyKey, @Valid @RequestBody TransferRequest request) {
+            @AuthenticationPrincipal LedgerUser me,
+            @RequestHeader(IDEMPOTENCY_KEY) String idempotencyKey,
+            @Valid @RequestBody TransferRequest request) {
         String key = checkedKey(idempotencyKey);
-        // Until M4.1 adds login, the sender's owner counts as the person making the request.
         Account from = accounts.find(request.fromAccountId())
                 .orElseThrow(
                         () -> ApiProblem.notFound("Account %d does not exist.".formatted(request.fromAccountId())));
@@ -48,12 +51,16 @@ class TransferController {
             throw ApiProblem.unprocessable(
                     "Wrong account type", "A TRANSFER cannot move money out of the OUTSIDE account.");
         }
+        // Only the owner moves money out of an account; STAFF too (they use deposits/withdrawals).
+        if (from.ownerUserId() != me.id()) {
+            throw ApiProblem.forbidden("Account %d is not yours.".formatted(from.id()));
+        }
         PostResult result = transfers.post(new Posting(
                 "TRANSFER",
                 request.fromAccountId(),
                 request.toAccountId(),
                 request.amountPaise(),
-                from.ownerUserId(),
+                me.id(),
                 key,
                 null,
                 request.memo(),

@@ -13,6 +13,8 @@ import io.github.ansonrock777.ledger.support.LedgerFixtures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -20,6 +22,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /** M2.1 transfer path and M2.2 idempotency, through the HTTP API. */
 @IntegrationTest
@@ -40,6 +44,7 @@ class TransferApiTest {
     void createAndReadAnAccount() throws Exception {
         long owner = fixtures.newUser("USER");
         MvcResult created = mvc.perform(post("/accounts")
+                        .with(fixtures.as(owner))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"ownerUserId\": %d}".formatted(owner)))
                 .andExpect(status().isCreated())
@@ -49,17 +54,22 @@ class TransferApiTest {
                 .andExpect(jsonPath("$.balancePaise").value(0))
                 .andReturn();
         String location = created.getResponse().getHeader("Location");
-        mvc.perform(get(location))
+        mvc.perform(get(location).with(fixtures.as(owner)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ownerUserId").value(owner));
     }
 
     @Test
     void accountErrors() throws Exception {
-        mvc.perform(get("/accounts/999999999")).andExpect(status().isNotFound());
-        mvc.perform(post("/accounts").contentType(MediaType.APPLICATION_JSON).content("{\"ownerUserId\": 999999999}"))
+        mvc.perform(get("/accounts/999999999").with(fixtures.asStaff())).andExpect(status().isNotFound());
+        mvc.perform(newAccount(fixtures.asStaff(), "{\"ownerUserId\": 999999999}"))
                 .andExpect(status().isUnprocessableContent());
-        mvc.perform(post("/accounts").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(newAccount(fixtures.asStaff(), "{\"ownerUserId\": %d}".formatted(fixtures.staffUserId())))
+                .andExpect(status().isUnprocessableContent()); // accounts belong to USERs only
+        mvc.perform(newAccount(fixtures.asStaff(), "{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("STAFF must give ownerUserId."));
+        mvc.perform(newAccount(fixtures.asStaff(), "{\"ownerUserId\": 0}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.ownerUserId").exists());
     }
@@ -88,9 +98,9 @@ class TransferApiTest {
                 .andExpect(jsonPath("$.entries[1].balanceAfterPaise").value(50_000))
                 .andExpect(header().doesNotExist(TransferController.REPLAYED));
 
-        mvc.perform(get("/accounts/" + asha))
+        mvc.perform(get("/accounts/" + asha).with(fixtures.asOwnerOf(asha)))
                 .andExpect(jsonPath("$.balancePaise").value(50_000));
-        mvc.perform(get("/accounts/" + ravi))
+        mvc.perform(get("/accounts/" + ravi).with(fixtures.asOwnerOf(ravi)))
                 .andExpect(jsonPath("$.balancePaise").value(50_000));
     }
 
@@ -117,7 +127,10 @@ class TransferApiTest {
         long asha = funded(10_000);
         long ravi = fixtures.newUserAccount();
 
-        mvc.perform(post("/transfers").contentType(MediaType.APPLICATION_JSON).content(body(asha, ravi, "100", null)))
+        mvc.perform(post("/transfers")
+                        .with(fixtures.asOwnerOf(asha))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(asha, ravi, "100", null)))
                 .andExpect(status().isBadRequest()); // no Idempotency-Key header
         transfer(key(), asha, ravi, 0, null)
                 .andExpect(status().isBadRequest())
@@ -162,9 +175,8 @@ class TransferApiTest {
         raw(key(), withBalance)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Unknown field 'balance' is not allowed."));
-        mvc.perform(post("/accounts")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"ownerUserId\": %d, \"role\": \"STAFF\"}".formatted(fixtures.newUser("USER"))))
+        long meera = fixtures.newUser("USER");
+        mvc.perform(newAccount(fixtures.as(meera), "{\"ownerUserId\": %d, \"role\": \"STAFF\"}".formatted(meera)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Unknown field 'role' is not allowed."));
     }
@@ -192,7 +204,8 @@ class TransferApiTest {
         errors.add(raw(key(), "{not json").andReturn()); // 400 parse error
         errors.add(raw(key(), body(asha, ravi, "1.5", null)).andReturn()); // 400 type error
         errors.add(transfer(key(), asha, 999_999_999L, 100, null).andReturn()); // 404
-        errors.add(mvc.perform(get("/accounts/not-a-number")).andReturn()); // 400 path type
+        errors.add(mvc.perform(get("/accounts/not-a-number").with(fixtures.asStaff()))
+                .andReturn()); // 400 path type
         for (MvcResult r : errors) {
             String body = r.getResponse().getContentAsString();
             assertThat(r.getResponse().getContentType()).contains("application/problem+json");
@@ -299,9 +312,33 @@ class TransferApiTest {
 
     private ResultActions raw(String key, String json) throws Exception {
         return mvc.perform(post("/transfers")
+                .with(sender(json))
                 .header(TransferController.IDEMPOTENCY_KEY, key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json));
+    }
+
+    /**
+     * Logged in as the owner of the body's fromAccountId, so these tests exercise the transfer
+     * rules, not the ownership rule (SecurityTest). No owner (unknown account, OUTSIDE, bad JSON): STAFF.
+     */
+    private RequestPostProcessor sender(String json) {
+        Matcher m = Pattern.compile("\"fromAccountId\"\\s*:\\s*(\\d+)").matcher(json);
+        Long owner = !m.find()
+                ? null
+                : jdbc.sql("SELECT owner_user_id FROM accounts WHERE id = :id")
+                        .param("id", Long.parseLong(m.group(1)))
+                        .query((rs, n) -> (Long) rs.getObject(1))
+                        .optional()
+                        .orElse(null);
+        return owner == null ? fixtures.asStaff() : fixtures.as(owner);
+    }
+
+    private static MockHttpServletRequestBuilder newAccount(RequestPostProcessor who, String json) {
+        return post("/accounts")
+                .with(who)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json);
     }
 
     private static String body(long from, long to, String amountJson, String memo) {
