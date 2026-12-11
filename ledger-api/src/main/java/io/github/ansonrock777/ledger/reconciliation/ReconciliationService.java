@@ -8,9 +8,11 @@ import io.github.ansonrock777.ledger.reconciliation.engine.BookEntry;
 import io.github.ansonrock777.ledger.reconciliation.engine.Break;
 import io.github.ansonrock777.ledger.reconciliation.engine.Match;
 import io.github.ansonrock777.ledger.reconciliation.engine.Reconciler;
+import io.github.ansonrock777.ledger.reconciliation.engine.Reconciler.History;
 import io.github.ansonrock777.ledger.reconciliation.engine.Result;
 import io.github.ansonrock777.ledger.reconciliation.engine.Settings;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,11 +46,13 @@ public class ReconciliationService {
         DateRange dates = repo.statementDates(statementId)
                 .orElseThrow(() -> new IllegalStateException("a stored statement always has lines"));
         List<BankLine> lines = repo.unmatchedLines(statementId);
-        // Entries booked up to the date window before the first and after the last bank date.
-        List<BookEntry> entries = repo.unmatchedEntries(
-                dates.from().minusDays(settings.dateWindowDays()), dates.to().plusDays(settings.dateWindowDays()));
+        // Entries booked from lookaroundDays before the first bank date to as many after the last.
+        LocalDate from = dates.from().minusDays(settings.lookaroundDays());
+        LocalDate to = dates.to().plusDays(settings.lookaroundDays());
+        List<BookEntry> entries = repo.unmatchedEntries(from, to);
+        History history = new History(repo.rejectedPairs(statementId), repo.matchedLines(from, to));
 
-        Result result = Reconciler.reconcile(lines, entries, settings);
+        Result result = Reconciler.reconcile(lines, entries, settings, history);
 
         int suggested = (int) result.matches().stream().filter(Match::suggested).count();
         int matched = result.matches().size() - suggested;
@@ -58,6 +62,7 @@ public class ReconciliationService {
         long runId = repo.insertRun(statementId, staffUserId, startedAt, matched, suggested, newBreaks.size());
         for (Match m : result.matches()) {
             repo.insertMatch(runId, m);
+            repo.closeBreaksSolvedBy(runId, staffUserId, m);
         }
         for (Break b : newBreaks) {
             repo.insertBreak(runId, b);

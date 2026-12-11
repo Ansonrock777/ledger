@@ -17,21 +17,21 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - As-of balance and B-tree indexes · explained · 2026-12-11 · M4.4
 - Audit trail · explained · 2026-12-11 · M4.2
 - Authentication vs authorisation, BOLA/IDOR · explained · 2026-12-11 · M4.1
-- Reconciliation and the five break types · not started · — · M5 to M7
+- Reconciliation and the five break types · explained · 2026-12-11 · M5 to M7
 - Concurrency testing (ExecutorService, CountDownLatch/CyclicBarrier) · explained · 2026-12-11 · M3
 - Crash testing · explained · 2026-12-11 · M4.6
 - Observability basics · explained · 2026-12-11 · M4.5
 
 ## DSA concepts
 
-- Big-O · not started · — · all engine tasks
+- Big-O · explained · 2026-12-11 · all engine tasks
 - Hash map / set · explained · 2026-12-11 · M5.2
-- Sorting + two pointers · not started · — · M6.1
+- Sorting + two pointers · explained · 2026-12-11 · M6.1
 - Trees and sorted maps · explained · 2026-12-11 · M4.4
 - Binary search · explained · 2026-12-11 · M4.4
-- 1D and 2D dynamic programming (edit distance) · not started · — · M6.2
-- Backtracking / subset sum · not started · — · M7.1
-- Intervals · not started · — · M6.1
+- 1D and 2D dynamic programming (edit distance) · explained · 2026-12-11 · M6.2
+- Backtracking / subset sum · explained · 2026-12-11 · M7.1
+- Intervals · explained · 2026-12-11 · M6.1
 - Randomised testing with seeds · explained · 2026-12-11 · M0.3, M4.5
 
 ## Build tooling

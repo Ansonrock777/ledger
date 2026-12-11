@@ -392,3 +392,32 @@ change task with AI off.
 6. Break question: remove `if (ref.isEmpty()) continue;` from EXACT. Which test goes red, and why is it a real bug?
    <details><summary>Answer</summary>`ExactMatchTest.emptyReferencesAndOppositeDirectionsNeverMatchExactly`: every
    line without a reference would "exactly" match any entry without one of the same amount: a guess, not evidence.</details>
+
+## M6-M7.2 Matching steps and breaks
+
+1. Trace the 2D edit-distance table for "INV1032" vs "INV1023" (just the last 3 x 3 corner) and show why the answer is 2.
+   <details><summary>Answer</summary>The first 4 characters are equal, so the diagonal carries 0 up to "INV1".
+   Then "032" vs "023": 0=0 (diagonal 0), 3 vs 2 substitute (1), 2 vs 3 substitute (2). Inserting or deleting
+   would cost at least as much. Bottom-right = 2.</details>
+2. Why can the rolling version keep only two rows?
+   <details><summary>Answer</summary>Cell (i, j) needs only (i-1, j-1), (i-1, j) and (i, j-1): the row above and the
+   current row. Space drops from O(n x m) to O(min(n, m)); time stays O(n x m).</details>
+3. In AMOUNT_DATE, why does the pointer `lo` never move backwards?
+   <details><summary>Answer</summary>Lines are visited in (amount, date) order. An entry skipped for being too small,
+   or too early for this line, is too small or too early for every later line as well.</details>
+4. Why is FUZZY_REF restricted to the same amount bucket?
+   <details><summary>Answer</summary>Correctness: INV-1023 and INV-1024 are one character apart but different payments.
+   Speed: comparing only inside a bucket avoids n x m string comparisons.</details>
+5. Subset sum is exponential. Why is that acceptable here, and which two prunings cut the search?
+   <details><summary>Answer</summary>Hard caps: 20 candidates, groups of at most 5 (at most about 21,700 groups).
+   Prunings: skip an amount that would overshoot the target; stop a branch when even the largest amounts left
+   cannot reach it. Sorting largest first makes both bite early.</details>
+6. Why stop at 2 solutions?
+   <details><summary>Answer</summary>We only need to know "exactly one" (match it) versus "more than one" (do not guess:
+   AMBIGUOUS_GROUP). Counting further would waste time.</details>
+7. Why is AMOUNT_MISMATCH checked before declaring MISSING_IN_LEDGER and MISSING_AT_BANK?
+   <details><summary>Answer</summary>A same-reference pair with a different amount is one problem (e.g. a fee was
+   deducted), not two unrelated missing items. Reporting it as one tells the reviewer what to look at.</details>
+8. Break question: in `Reconciler.amountDate`, remove the `timesChosen == 1` check. Which test goes red?
+   <details><summary>Answer</summary>`MatchingStepsTest.amountDateNeedsUniquenessOnBothSides`: two lines would compete
+   for one entry and the first would win by luck.</details>

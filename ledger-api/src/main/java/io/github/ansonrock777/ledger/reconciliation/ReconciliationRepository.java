@@ -4,12 +4,14 @@ import io.github.ansonrock777.ledger.reconciliation.engine.BankLine;
 import io.github.ansonrock777.ledger.reconciliation.engine.BookEntry;
 import io.github.ansonrock777.ledger.reconciliation.engine.Break;
 import io.github.ansonrock777.ledger.reconciliation.engine.Match;
+import io.github.ansonrock777.ledger.reconciliation.engine.Reconciler.Pair;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -145,6 +147,56 @@ class ReconciliationRepository {
                     .update();
         }
         return matchId;
+    }
+
+    /** Pairs a human rejected (for this statement's lines): never proposed again. */
+    Set<Pair> rejectedPairs(long statementId) {
+        return Set.copyOf(jdbc.sql("""
+                        SELECT m.statement_line_id, me.entry_id
+                        FROM matches m
+                        JOIN match_entries me ON me.match_id = m.id
+                        JOIN statement_lines l ON l.id = m.statement_line_id
+                        WHERE m.status = 'REJECTED' AND l.statement_id = :s
+                        """)
+                .param("s", statementId)
+                .query((rs, n) -> new Pair(rs.getLong("statement_line_id"), rs.getLong("entry_id")))
+                .list());
+    }
+
+    /** Lines (of any statement) in a live match with a value date in the range: to spot a second copy. */
+    List<BankLine> matchedLines(LocalDate from, LocalDate to) {
+        return jdbc.sql("""
+                        SELECT l.id, l.value_date, l.amount, l.reference
+                        FROM statement_lines l
+                        WHERE l.value_date BETWEEN :from AND :to
+                          AND EXISTS (SELECT 1 FROM matches m WHERE m.statement_line_id = l.id AND m.status <> 'REJECTED')
+                        ORDER BY l.id
+                        """)
+                .param("from", from)
+                .param("to", to)
+                .query((rs, n) -> new BankLine(
+                        rs.getLong("id"),
+                        rs.getObject("value_date", LocalDate.class),
+                        rs.getLong("amount"),
+                        rs.getString("reference")))
+                .list();
+    }
+
+    /**
+     * A line or entry that is matched now no longer needs an explanation: its open breaks from
+     * earlier runs are closed, with a note saying which run matched it.
+     */
+    int closeBreaksSolvedBy(long runId, long staffUserId, Match m) {
+        return jdbc.sql("""
+                        UPDATE breaks
+                        SET status = 'EXPLAINED', note = :note, explained_by = :by, explained_at = clock_timestamp()
+                        WHERE status = 'OPEN' AND (statement_line_id = :l OR entry_id = ANY(:e))
+                        """)
+                .param("note", "Matched (%s) in reconciliation run %d.".formatted(m.rule(), runId))
+                .param("by", staffUserId)
+                .param("l", m.lineId())
+                .param("e", m.entryIds().toArray(Long[]::new))
+                .update();
     }
 
     /** True if an earlier run already raised this break (same type, same line and entry). */

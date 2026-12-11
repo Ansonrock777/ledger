@@ -319,8 +319,8 @@
       ],
       "tests": ["T7_randomOperationsKeepBalancesConsistent"],
       "status": "done",
-      "passes": false,
-      "notes": "PR feat/M4.5-integrity-t7; D-037. passes=false only until the breaks_open gauge lands with the breaks table (M7.2)."
+      "passes": true,
+      "notes": "PR feat/M4.5-integrity-t7; D-037. breaks_open gauge added with M7.2 (ReviewController)."
     },
     {
       "id": "M4.6",
@@ -388,9 +388,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M6-M7-matching-breaks; D-041."
     },
     {
       "id": "M6.2",
@@ -405,9 +405,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M6-M7-matching-breaks; D-041."
     },
     {
       "id": "M6.3",
@@ -421,9 +421,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M6-M7-matching-breaks; D-041."
     },
     {
       "id": "M7.1",
@@ -437,9 +437,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M6-M7-matching-breaks; D-041."
     },
     {
       "id": "M7.2",
@@ -454,9 +454,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M6-M7-matching-breaks; D-041, D-042."
     },
     {
       "id": "M7.3",
