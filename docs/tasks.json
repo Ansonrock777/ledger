@@ -335,9 +335,9 @@
         "./mvnw verify green"
       ],
       "tests": ["T4_crashMidTransferLeavesNoHalfTransfer"],
-      "status": "todo",
-      "passes": false,
-      "notes": "Checkpoint: A past 40 hours by 31 Jan. W8 is a buffer week."
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M4.6-crash-test; D-038; CrashIT via failsafe."
     },
     {
       "id": "M5.1",

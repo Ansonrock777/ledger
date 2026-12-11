@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 8 · Task M4.6 Crash test · done (PR)
+Done: branch feat/M4.6-crash-test. transfer/CrashPoints (halt hooks, inert without fault-test profile + point), wired into TransferService.post. maven-failsafe-plugin (Boot-managed) runs *IT after package. CrashIT: real jar in its own process, both T4 variants. PostgresTestDatabase.newContainer() shared.
+Checks: spotless ok; verify BUILD SUCCESS locally: surefire Tests run: 126, failsafe Tests run: 2, Failures: 0.
+Decisions: D-038. Lesson added to CLAUDE.md (Windows 8.3 TEMP path breaks NIO selectors).
+Learning: crash testing = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: none. Milestone M4 complete (M4.5 passes=false only for the breaks_open gauge, M7.2).
+Next: M5.1 statement upload.
+Open questions for Anson: an empty folder C:\ledgertmp was created while diagnosing the TEMP issue; the safety check blocked removing it. Delete it by hand.
+
 ## 2026-12-11 · Session 8 · Task M4.5 Integrity job and T7 · done (PR), passes=false until M7.2
 Done: branch feat/M4.5-integrity-t7. integrity/BalanceIntegrityJob (5 rules, REPEATABLE READ, daily 02:00 IST, ERROR log), GET /admin/integrity, @EnableScheduling. Counters transfers_posted{kind} (after commit) and idempotent_replays; /actuator/metrics STAFF only. Tests: IntegrityTest 5 (clean + one per kind of damage, rolled back), MetricsTest 1, RandomOperationsTest 2 (T7 sequential with model, T7 concurrent). SecurityTest: STAFF on /admin/integrity is now 200 (was the planned 404), metrics 401/403 for others.
 Checks: spotless ok; verify BUILD SUCCESS locally, Tests run: 124, Failures: 0.

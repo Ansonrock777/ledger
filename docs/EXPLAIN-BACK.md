@@ -353,3 +353,21 @@ change task with AI off.
    (keep the quotes in PowerShell).</details>
 6. Break question: remove the `lag()` rule from the integrity job. Which test goes red?
    <details><summary>Answer</summary>`IntegrityTest.catchesTimeGoingBackwardsAsSeqGoesUp`.</details>
+
+## M4.6 Crash test
+
+1. The JVM halts after the entries are inserted but before COMMIT. Why is the database clean afterwards?
+   <details><summary>Answer</summary>The transaction never committed. When the connection dies, Postgres
+   rolls back everything that transaction did (transfer row, entries, balance updates): atomicity.</details>
+2. It halts after COMMIT, before the reply. What does the client see, and what should it do?
+   <details><summary>Answer</summary>A broken connection, no answer, so it cannot know whether the money
+   moved. It retries with the SAME Idempotency-Key and gets the stored result (200, Idempotent-Replayed),
+   with no second movement.</details>
+3. Why `Runtime.halt` and not `System.exit`?
+   <details><summary>Answer</summary>`exit` runs shutdown hooks (Spring closes the context, the pool closes
+   connections cleanly); `halt` stops at once, like a power cut, which is what we want to survive.</details>
+4. Why run the jar as a separate process instead of inside the test JVM?
+   <details><summary>Answer</summary>Halting would kill the test itself, and a crash inside one JVM is not
+   the same as a dead server: here the OS closes the TCP connection to Postgres, as in real life.</details>
+5. Break question: move `crashPoints.afterEntriesBeforeCommit()` to after the transaction (afterCommit). Which test goes red?
+   <details><summary>Answer</summary>`CrashIT.T4_crashBeforeCommitLeavesNoTrace` (the transfer would be saved).</details>

@@ -82,5 +82,8 @@ explain and change every part with AI off. Coach first, coder second.
 - Write files as UTF-8 without BOM; PowerShell 5.1 Get-Content/Set-Content garble non-ASCII.
 - `gh pr merge --delete-branch` also deletes the LOCAL branch: to move stacked work onto main
   afterwards, stash, then `git switch -C <branch> origin/main` (or rebase --onto using a SHA), then pop.
+- Windows: if TEMP is an 8.3 short path (C:\Users\ANSONM~1\...), Java NIO selectors (HttpClient, Tomcat)
+  fail with "Unable to establish loopback connection"; pass -Djdk.net.unixdomain.tmpdir=<plain path>.
+- Files here are CRLF after Spotless/Git: scripted find-and-replace must match CRLF (or use the Edit tool).
 - Test refusals (statements expected to fail) run inside a transaction that is rolled back, so a
   regressed guard cannot leave bad rows in the shared test database.
