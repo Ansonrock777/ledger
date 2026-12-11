@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 5 · Milestone M2 (M2.1 transfer path, M2.2 idempotency) · done (PR)
+Done: branch feat/M2-transfers-idempotency. common/ApiProblem + ApiExceptionHandler (ProblemDetail, generic 500, field errors map, safe JSON-parse messages); strict Jackson + no error internals in application.yml; spring-boot-starter-validation. account/AccountRepository + AccountController (POST/GET /accounts). transfer/Posting, RequestHash, TransferRepository (all SQL visible), TransferService (6.1 steps 2-11 with ON CONFLICT idempotency), TransferController (POST /transfers, Idempotency-Key, 201/200+Idempotent-Replayed). Accounts are read WITHOUT a row lock on purpose: M3.1 shows the lost update first.
+Checks: spotless:check ok; verify BUILD SUCCESS, Tests run: 73, Failures: 0 (new: TransferApiTest 14 incl. T1_sameRequestTenTimesMovesMoneyOnce, RequestHashTest 3).
+Decisions: D-030, D-031. Lesson added to CLAUDE.md: gh pr merge --delete-branch deletes the local branch too.
+Learning: transactions, idempotency = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M3.1 lost update, red then green.
+Open questions for Anson: none.
+
 ## 2026-12-11 · Session 4 · Milestone M1 (M1.1 users/accounts, M1.2 immutability, M1.3 zero-sum) · done (PR)
 Done: branch feat/M1-schema-zero-sum-immutability. V2 users + accounts (CHECK balance, single OUTSIDE partial unique index, owner/type check, column UPDATE grant, OUTSIDE row); V3 transfers + entries with constraints from 5.3 and append-only triggers (row + TRUNCATE); V4 deferred zero-sum constraint triggers on entries and transfers; V5 statements + statement_lines, append-only. UserSeeder/DevUserSeedRunner (BCrypt via spring-security-crypto). Test support: LedgerFixtures (posts consistent transfers), connectAsApp/connectAsOwner.
 Checks: spotless:check ok; verify BUILD SUCCESS, Tests run: 43, Failures: 0 (new: AccountSchemaTest 8, PaiseNotDoubleTest 4, UserSeederTest 1, ImmutabilityTest 4 incl. T5, ZeroSumTest 5 incl. T6). Dev: jar on Compose DB applied V2-V4 as owner, health UP; demo users skipped (LEDGER_SEED_* not in .env yet).

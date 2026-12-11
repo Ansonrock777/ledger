@@ -1,0 +1,94 @@
+package io.github.ansonrock777.ledger.transfer;
+
+import io.github.ansonrock777.ledger.account.AccountRepository.Account;
+import io.github.ansonrock777.ledger.common.ApiProblem;
+import io.github.ansonrock777.ledger.transfer.TransferRepository.StoredKey;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Posts money movements (BUILD-PROMPT 6.1). One database transaction per posting: either the
+ * transfer row, both entries and both balances are saved together, or nothing is.
+ */
+@Service
+public class TransferService {
+
+    /** The posted (or replayed) transfer; {@code replayed} is true for a repeat of an earlier request. */
+    public record PostResult(TransferView transfer, boolean replayed) {}
+
+    private final TransferRepository repo;
+
+    TransferService(TransferRepository repo) {
+        this.repo = repo;
+    }
+
+    @Transactional
+    public PostResult post(Posting p) {
+        // Step 2: validate the parts that need no database.
+        if (p.amountPaise() <= 0) {
+            throw ApiProblem.badRequest("amountPaise must be a positive whole number of paise.");
+        }
+        if (p.fromAccountId() == p.toAccountId()) {
+            throw ApiProblem.badRequest("fromAccountId and toAccountId must be different accounts.");
+        }
+
+        // Steps 4-5: idempotency. The unique (initiated_by, idempotency_key) index decides.
+        Optional<Long> inserted = repo.insertIfNewKey(p);
+        if (inserted.isEmpty()) {
+            StoredKey stored = repo.findByKey(p.initiatedBy(), p.idempotencyKey());
+            if (!stored.requestHash().equals(p.requestHash())) {
+                throw ApiProblem.conflict(
+                        "This Idempotency-Key was already used for a different request. Use a new key.");
+            }
+            return new PostResult(repo.load(stored.transferId()).orElseThrow(), true);
+        }
+        long transferId = inserted.get();
+
+        // Step 6: read both accounts (no lock yet: see TransferRepository.readAccounts).
+        List<Account> rows = repo.readAccounts(p.fromAccountId(), p.toAccountId());
+        Account from = find(rows, p.fromAccountId());
+        Account to = find(rows, p.toAccountId());
+        checkKind(p, from, to);
+
+        // Step 7: enough money? OUTSIDE is the only account allowed below zero.
+        if (!from.isOutside() && from.balance() < p.amountPaise()) {
+            throw ApiProblem.unprocessable(
+                    "Insufficient funds",
+                    "Account %d has %d paise; %d paise were requested."
+                            .formatted(from.id(), from.balance(), p.amountPaise()));
+        }
+
+        // Steps 8-9: two entries (-amount, +amount), next sequence numbers, new cached balances.
+        long fromBalance = Math.subtractExact(from.balance(), p.amountPaise());
+        long toBalance = Math.addExact(to.balance(), p.amountPaise());
+        repo.insertEntry(transferId, from.id(), -p.amountPaise(), fromBalance, from.entrySeq() + 1);
+        repo.insertEntry(transferId, to.id(), p.amountPaise(), toBalance, to.entrySeq() + 1);
+        repo.updateAccount(from.id(), fromBalance, from.entrySeq() + 1);
+        repo.updateAccount(to.id(), toBalance, to.entrySeq() + 1);
+
+        // Step 10 happens when this method returns: COMMIT, and the deferred zero-sum check runs.
+        return new PostResult(repo.load(transferId).orElseThrow(), false);
+    }
+
+    private static Account find(List<Account> rows, long id) {
+        return rows.stream()
+                .filter(a -> a.id() == id)
+                .findFirst()
+                .orElseThrow(() -> ApiProblem.notFound("Account %d does not exist.".formatted(id)));
+    }
+
+    private static void checkKind(Posting p, Account from, Account to) {
+        boolean ok = switch (p.kind()) {
+            case "TRANSFER", "REVERSAL" -> !from.isOutside() && !to.isOutside();
+            case "DEPOSIT" -> from.isOutside() && !to.isOutside();
+            case "WITHDRAWAL" -> !from.isOutside() && to.isOutside();
+            default -> false;
+        };
+        if (!ok) {
+            throw ApiProblem.unprocessable(
+                    "Wrong account type", "A %s cannot move money between these accounts.".formatted(p.kind()));
+        }
+    }
+}

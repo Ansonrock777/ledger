@@ -159,9 +159,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. POST/GET /accounts, POST /transfers (steps 1-11 of 6.1; naive account read, locking comes in M3), ApiExceptionHandler (ProblemDetail, no internals), strict Jackson. TransferApiTest: happy path, validation, decimals/strings rejected, unknown fields, 404/422, no internal detail in errors, SQL-looking memo stored as text. D-031."
     },
     {
       "id": "M2.2",
@@ -180,9 +180,9 @@
         "./mvnw verify green"
       ],
       "tests": ["T1_sameRequestTenTimesMovesMoneyOnce"],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. ON CONFLICT DO NOTHING idempotency (D-030), canonical SHA-256 hash, replay 200 + Idempotent-Replayed, 409 on different request, key per user, whitespace/field order irrelevant. T1 sequential passes. RequestHashTest. Explain-back in docs/EXPLAIN-BACK.md."
     },
     {
       "id": "M3.1",

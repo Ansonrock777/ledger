@@ -167,3 +167,41 @@ change task with AI off.
 6. Adding a balanced pair (+X, -X) to an OLD transfer keeps the sum at 0. What stops it?
    <details><summary>Answer</summary>V6: an entry may only be inserted in the same transaction
    that created its transfer (the transfer row's xmin must be the current transaction id).</details>
+
+## M2.1 Transfer path
+
+1. Walk through POST /transfers step by step (BUILD-PROMPT 6.1). Where does the transaction start
+   and end, and what happens to the transfer row if the funds check fails?
+   <details><summary>Answer</summary>`TransferService.post` is `@Transactional`: BEGIN on entry,
+   COMMIT on return. Validate, insert the transfer (ON CONFLICT), read accounts, check funds,
+   insert two entries, update two balances, COMMIT (deferred zero-sum check). A funds failure
+   throws, Spring rolls back, so the transfer row and its key are gone too.</details>
+2. Why does `{"amountPaise": 1.5}` get a 400 instead of moving 1 paisa?
+   <details><summary>Answer</summary>`spring.jackson.deserialization.accept-float-as-int: false`.
+   By default Jackson truncates 1.5 to 1: money silently changed.</details>
+3. A client sends `{"...", "balance": 999999}`. What happens and why does it matter?
+   <details><summary>Answer</summary>400 "Unknown field 'balance'". Ignoring unknown fields
+   (Boot's default) hides client mistakes and invites mass-assignment bugs.</details>
+4. Why is the memo `'; DROP TABLE entries; --` harmless?
+   <details><summary>Answer</summary>Every SQL statement uses named parameters (`:memo`); the
+   driver sends the value separately from the SQL text, so it is stored as plain text.</details>
+5. Break question: what reaches the client when the database is down?
+   <details><summary>Answer</summary>A generic 500 ProblemDetail "Something went wrong on our side";
+   the stack trace goes only to the server log (ApiExceptionHandler.handleUnexpected).</details>
+
+## M2.2 Idempotency and request hash
+
+1. The app crashes before COMMIT. The client retries with the same key. What happens?
+   <details><summary>Answer</summary>Nothing was saved (no transfer row, no key), so the retry
+   runs the whole transfer normally and gets 201.</details>
+2. The app commits, then crashes before replying. The client retries. What happens?
+   <details><summary>Answer</summary>The INSERT ... ON CONFLICT finds the stored key, the hash
+   matches, so the stored transfer is returned with 200 and `Idempotent-Replayed: true`; no
+   second movement.</details>
+3. Why not keep used keys in a Java HashMap?
+   <details><summary>Answer</summary>It is empty after a restart and not shared between app
+   instances; the unique index in Postgres survives both.</details>
+4. Why hash a canonical string and not the raw request body?
+   <details><summary>Answer</summary>Whitespace or field order would change raw bytes and turn a
+   true retry into a 409 (test `jsonWhitespaceAndFieldOrderDoNotChangeTheRequestHash`).</details>
+5. Change task: include the memo in the hash. Which existing test changes meaning?
