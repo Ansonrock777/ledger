@@ -10,15 +10,15 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Integer minor units (paise) · explained · 2026-12-11 · M1.1
 - Database transactions (all or nothing) · explained · 2026-12-11 · M2.1
 - Idempotency keys and request hashing · explained · 2026-12-11 · M2.2
-- Row locks, SELECT ... FOR UPDATE, lost update, isolation levels · not started · — · M3.1
-- Deadlocks and lock ordering · not started · — · M3.2
+- Row locks, SELECT ... FOR UPDATE, lost update, isolation levels · explained · 2026-12-11 · M3.1
+- Deadlocks and lock ordering · explained · 2026-12-11 · M3.2
 - Cached vs derived balance · not started · — · M4.5
 - Hot account contention · not started · — · M9.1
 - As-of balance and B-tree indexes · not started · — · M4.4
 - Audit trail · not started · — · M4.2
 - Authentication vs authorisation, BOLA/IDOR · not started · — · M4.1
 - Reconciliation and the five break types · not started · — · M5 to M7
-- Concurrency testing (ExecutorService, CountDownLatch/CyclicBarrier) · not started · — · M3
+- Concurrency testing (ExecutorService, CountDownLatch/CyclicBarrier) · explained · 2026-12-11 · M3
 - Crash testing · not started · — · M4.6
 - Observability basics · not started · — · M4.5
 
