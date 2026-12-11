@@ -5,9 +5,9 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 
 ## Money-system concepts
 
-- Double-entry and zero-sum invariant · not started · — · M1.3
-- Append-only history and reversals · not started · — · M1.2, M4.3
-- Integer minor units (paise) · not started · — · M1.1
+- Double-entry and zero-sum invariant · explained · 2026-12-11 · M1.3
+- Append-only history and reversals · explained · 2026-12-11 · M1.2, M4.3
+- Integer minor units (paise) · explained · 2026-12-11 · M1.1
 - Database transactions (all or nothing) · not started · — · M2.1
 - Idempotency keys and request hashing · not started · — · M2.2
 - Row locks, SELECT ... FOR UPDATE, lost update, isolation levels · not started · — · M3.1

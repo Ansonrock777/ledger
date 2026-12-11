@@ -106,9 +106,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. V2 (users, accounts, CHECK, single OUTSIDE index, column UPDATE grant, OUTSIDE row). UserSeeder + DevUserSeedRunner (BCrypt, .env passwords). Tests: AccountSchemaTest 8, PaiseNotDoubleTest 4, UserSeederTest 1. D-025, D-026, ADR-0002."
     },
     {
       "id": "M1.2",
@@ -124,9 +124,9 @@
         "./mvnw verify green"
       ],
       "tests": ["T5_handEditOfEntryIsRefused"],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. V3 transfers/entries + append-only triggers (row + TRUNCATE); V5 statements/statement_lines with the same triggers (D-027). T5 proves both layers: ledger_app 'permission denied', owner stopped by trigger. ImmutabilityTest 4."
     },
     {
       "id": "M1.3",
@@ -141,9 +141,9 @@
         "./mvnw verify green"
       ],
       "tests": ["T6_unbalancedEntriesFailAtCommit"],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. V4 deferred constraint triggers on entries and transfers (D-028). T6: unbalanced, one entry, zero entries all fail at commit with nothing saved; deferred check shown; now() vs clock_timestamp() test. ZeroSumTest 5. Explain-back in docs/EXPLAIN-BACK.md."
     },
     {
       "id": "M2.1",

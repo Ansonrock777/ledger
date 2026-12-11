@@ -1,0 +1,143 @@
+package io.github.ansonrock777.ledger.support;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Test data through plain SQL, as ledger_app. Every test makes fresh users and accounts (rows can
+ * never be deleted, BUILD-PROMPT 5.5). Posting keeps the ledger consistent (balanced entries,
+ * cached balances, entry numbers), so whole-database integrity checks hold across tests.
+ */
+public class LedgerFixtures {
+
+    private final JdbcClient jdbc;
+    private final TransactionTemplate tx;
+    private volatile Long staffUserId;
+
+    public LedgerFixtures(JdbcClient jdbc, TransactionTemplate tx) {
+        this.jdbc = jdbc;
+        this.tx = tx;
+    }
+
+    public long newUser(String role) {
+        return jdbc.sql(
+                        "INSERT INTO users (username, password_hash, role) VALUES (:u, 'not-a-real-hash', :r) RETURNING id")
+                .param("u", role.toLowerCase() + "-" + UUID.randomUUID())
+                .param("r", role)
+                .query(Long.class)
+                .single();
+    }
+
+    /** A new USER with one empty account; returns the account id. */
+    public long newUserAccount() {
+        long owner = newUser("USER");
+        return jdbc.sql("INSERT INTO accounts (owner_user_id, type) VALUES (:o, 'USER') RETURNING id")
+                .param("o", owner)
+                .query(Long.class)
+                .single();
+    }
+
+    public long outsideAccountId() {
+        return jdbc.sql("SELECT id FROM accounts WHERE type = 'OUTSIDE'")
+                .query(Long.class)
+                .single();
+    }
+
+    public long balance(long accountId) {
+        return jdbc.sql("SELECT balance FROM accounts WHERE id = :id")
+                .param("id", accountId)
+                .query(Long.class)
+                .single();
+    }
+
+    /** Money in from OUTSIDE (a deposit), posted correctly. Returns the transfer id. */
+    public long deposit(long accountId, long paise) {
+        return post("DEPOSIT", outsideAccountId(), accountId, paise, "BANK-" + UUID.randomUUID());
+    }
+
+    /** A user-to-user transfer, posted correctly. Returns the transfer id. */
+    public long transfer(long fromAccountId, long toAccountId, long paise) {
+        return post("TRANSFER", fromAccountId, toAccountId, paise, null);
+    }
+
+    /** Inserts only the transfer row (no entries); callers add entries themselves inside {@code tx}. */
+    public long insertTransferRow(String kind, String bankReference) {
+        return jdbc.sql("""
+                        INSERT INTO transfers (kind, initiated_by, idempotency_key, request_hash, bank_reference)
+                        VALUES (:kind, :by, :key, :hash, :ref)
+                        RETURNING id
+                        """)
+                .param("kind", kind)
+                .param("by", staffUserId())
+                .param("key", UUID.randomUUID().toString())
+                .param("hash", sha256Hex(UUID.randomUUID().toString()))
+                .param("ref", bankReference)
+                .query(Long.class)
+                .single();
+    }
+
+    /** Inserts one entry with the next sequence number and updates the cached balance. */
+    public void insertEntry(long transferId, long accountId, long amount) {
+        record Account(long balance, long entrySeq) {}
+        Account a = jdbc.sql("SELECT balance, entry_seq FROM accounts WHERE id = :id FOR UPDATE")
+                .param("id", accountId)
+                .query((rs, n) -> new Account(rs.getLong("balance"), rs.getLong("entry_seq")))
+                .single();
+        long balanceAfter = a.balance() + amount;
+        long seq = a.entrySeq() + 1;
+        jdbc.sql("""
+                        INSERT INTO entries (transfer_id, account_id, amount, balance_after, seq)
+                        VALUES (:t, :a, :amount, :after, :seq)
+                        """)
+                .param("t", transferId)
+                .param("a", accountId)
+                .param("amount", amount)
+                .param("after", balanceAfter)
+                .param("seq", seq)
+                .update();
+        jdbc.sql("UPDATE accounts SET balance = :b, entry_seq = :s WHERE id = :id")
+                .param("b", balanceAfter)
+                .param("s", seq)
+                .param("id", accountId)
+                .update();
+    }
+
+    private long post(String kind, long from, long to, long paise, String bankReference) {
+        return tx.execute(status -> {
+            long transferId = insertTransferRow(kind, bankReference);
+            // Lock in id order, like the real transfer path, so fixtures never deadlock each other.
+            for (long id : List.of(Math.min(from, to), Math.max(from, to))) {
+                insertEntry(transferId, id, id == from ? -paise : paise);
+            }
+            return transferId;
+        });
+    }
+
+    public long staffUserId() {
+        Long id = staffUserId;
+        if (id == null) {
+            synchronized (this) {
+                if (staffUserId == null) {
+                    staffUserId = newUser("STAFF");
+                }
+                id = staffUserId;
+            }
+        }
+        return id;
+    }
+
+    public static String sha256Hex(String s) {
+        try {
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

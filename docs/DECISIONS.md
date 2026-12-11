@@ -122,3 +122,23 @@ Rejected: a placeholder engine class.  ADR: none.  Decided by: Claude. Follow-up
 Decision: `.github/workflows/ci.yml` on push to main and on PRs: job `backend` (Temurin 25, `./mvnw -B spotless:check`, `./mvnw -B verify` with Testcontainers on the runner's Docker). `.github/workflows/secrets.yml` (PR #3 review): gitleaks-action v3 on every push to any branch and on PRs (scans the commits each one adds), plus weekly and manual runs that scan the whole history; PR comments off. Actions pinned to major tags: checkout@v7, setup-java@v6, gitleaks-action@v3 (latest releases on 2026-12-11). Least permissions: contents read (+ pull-requests read for gitleaks).
 Why: BUILD-PROMPT 7.3 and M0.4. Personal-account repo, so gitleaks needs no license. Local scan before push: gitleaks v8.30.1 Docker image, "no leaks found".
 Rejected: pinning actions by commit SHA (more churn for a learning repo); CI against the Compose DB (never).  ADR: none.  Decided by: Claude.
+
+## D-025 (2026-12-11, task M1.1) Schema style: identity keys, TEXT + CHECK for enums, column-level UPDATE grant
+Decision: `BIGINT GENERATED ALWAYS AS IDENTITY` primary keys; enum-like columns (`role`, `type`, `kind`) are `TEXT` with a `CHECK (... IN (...))`; `accounts_owner_matches_type` ties `owner_user_id IS NULL` to OUTSIDE; the single OUTSIDE row is a partial unique index over a constant; `GRANT UPDATE (balance, entry_seq) ON accounts TO ledger_app` (column-level, so the app cannot re-own an account). `created_at` defaults to `clock_timestamp()`.
+Why: CHECK lists are easy to read and to extend in a new migration (Postgres enum types cannot drop values); the column grant is defence in depth for BOLA-style bugs.
+Rejected: Postgres ENUM types; table-level UPDATE on accounts.  ADR: docs/adr/0002-bigint-paise.md (money type).  Decided by: Claude.
+
+## D-026 (2026-12-11, task M1.1) Demo users seeded from .env with BCrypt; spring-security-crypto added early
+Decision: `UserSeeder` creates asha and ravi (USER, one account each) and staff (STAFF) on dev start-up (`DevUserSeedRunner`, profile `!test`), passwords from `LEDGER_SEED_USER_PASSWORD` / `LEDGER_SEED_STAFF_PASSWORD` (mapped in application.yml because a `.env` properties import is not relaxed-bound); skipped with a warning when unset; idempotent (`ON CONFLICT (username) DO NOTHING`). BCrypt comes from `spring-security-crypto` now (part of the pre-approved Spring Security); the full starter arrives in M4.1.
+Why: M1.1 done_when asks for seed users with passwords from the environment; hashing must exist from the first row.
+Rejected: plaintext or hard-coded demo passwords; seeding in a Flyway migration (passwords would sit in the repo).  ADR: none.  Decided by: Claude.
+
+## D-027 (2026-12-11, task M1.2) statements and statement_lines created in M1.2 (V5), upload in M5.1
+Decision: V5 creates `statements` (file_sha256 unique) and `statement_lines` (bank_line_id unique) per BUILD-PROMPT 5.3, with the same append-only triggers; M5.1 only adds the upload path.
+Why: M1.2 done_when requires immutability triggers on statement_lines; the table shape is fully specified, so creating it now avoids a half-met task.
+Rejected: deferring the statement_lines triggers to M5.1.  ADR: none.  Decided by: Claude.
+
+## D-028 (2026-12-11, task M1.3) Zero-sum check: two deferred constraint triggers, one function
+Decision: `ledger_check_transfer_balanced()` checks `count(*) >= 2 AND sum(amount) = 0` for one transfer; it runs from `entries_zero_sum` (AFTER INSERT ON entries, per row) and `transfers_have_entries` (AFTER INSERT ON transfers, per row), both `DEFERRABLE INITIALLY DEFERRED`; errors use SQLSTATE 23514 (check_violation). Immutability errors use 23000 (integrity_constraint_violation). Both map to Spring's DataIntegrityViolationException.
+Why: a transfer with zero entries sums to zero and fires no entry trigger, so the transfer-level trigger is needed (BUILD-PROMPT 5.4 item 2). The per-row check runs twice per transfer; the (transfer_id, account_id) unique index makes it an index lookup.
+Rejected: a statement-level trigger with transition tables (cannot be deferred); checking only in Java.  ADR: none.  Decided by: Claude.

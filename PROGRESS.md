@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 4 · Milestone M1 (M1.1 users/accounts, M1.2 immutability, M1.3 zero-sum) · done (PR)
+Done: branch feat/M1-schema-zero-sum-immutability. V2 users + accounts (CHECK balance, single OUTSIDE partial unique index, owner/type check, column UPDATE grant, OUTSIDE row); V3 transfers + entries with constraints from 5.3 and append-only triggers (row + TRUNCATE); V4 deferred zero-sum constraint triggers on entries and transfers; V5 statements + statement_lines, append-only. UserSeeder/DevUserSeedRunner (BCrypt via spring-security-crypto). Test support: LedgerFixtures (posts consistent transfers), connectAsApp/connectAsOwner.
+Checks: spotless:check ok; verify BUILD SUCCESS, Tests run: 43, Failures: 0 (new: AccountSchemaTest 8, PaiseNotDoubleTest 4, UserSeederTest 1, ImmutabilityTest 4 incl. T5, ZeroSumTest 5 incl. T6). Dev: jar on Compose DB applied V2-V4 as owner, health UP; demo users skipped (LEDGER_SEED_* not in .env yet).
+Decisions: D-025 to D-028; ADR-0002 (BIGINT paise).
+Learning: zero-sum, append-only, paise = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M2.1 transfer path.
+Open questions for Anson: add LEDGER_SEED_USER_PASSWORD and LEDGER_SEED_STAFF_PASSWORD to your .env (see .env.example) to get the demo logins.
+
 ## 2026-12-11 · Session 3 · Tasks M0.3 Flyway, Testcontainers, ArchUnit + M0.4 CI · done (PR #3)
 Done: branch feat/M0.3-M0.4-flyway-testcontainers-ci. pom: starter-jdbc, starter-flyway + flyway-database-postgresql, postgresql driver, jdbc/flyway test starters, spring-boot-testcontainers, testcontainers-postgresql + junit-jupiter (TC 2.0.5), archunit-junit5 1.5.1. application.yml imports the repo .env; dev datasource = ledger_app, Flyway = owner; dev block off under profile test. V1__baseline. support/PostgresTestDatabase (owner via @ServiceConnection(type=FlywayConnectionDetails), ledger_app via JdbcConnectionDetails, same 01-roles.sh, tag read from docker-compose.yml), @IntegrationTest, test-classpath config forcing profile test. PropertyCheck + self-test. EnginePurityTest (+ impure fixture proving the rule fires). JVM in UTC. .github/workflows/ci.yml (backend + gitleaks).
 Checks: spotless:check ok; verify BUILD SUCCESS, Tests run: 14, Failures: 0 (DatabaseSetupTest 6, HealthEndpointTest 1, PropertyCheckTest 5, EnginePurityTest 2). Dev: jar against Compose DB -> health 200 UP, Flyway "Successfully applied 1 migration", flyway_schema_history installed_by ledger_owner, ledger_app SELECT yes / UPDATE no. gitleaks v8.30.1 (Docker): history 7 commits + working tree, no leaks.

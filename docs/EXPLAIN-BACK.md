@@ -107,3 +107,58 @@ change task with AI off.
    <details><summary>Answer</summary>It is pushed first and scanned after, so it is already on
    GitHub (rotate it); or it has low entropy / an unusual format no rule matches; or it is in a
    log or screenshot, not in git.</details>
+
+## M1.1 Users and accounts
+
+1. Predict: `0.1 + 0.2 == 0.3` in Java doubles? And `10L + 20L == 30L`?
+   <details><summary>Answer</summary>false (0.30000000000000004), true. Money is whole paise in a
+   long/BIGINT (ADR-0002).</details>
+2. How does the database guarantee exactly one OUTSIDE account?
+   <details><summary>Answer</summary>`CREATE UNIQUE INDEX accounts_single_outside ON accounts ((true))
+   WHERE type = 'OUTSIDE'`: a unique index over the constant `true`, but only for OUTSIDE rows, so
+   a second OUTSIDE row would duplicate the key.</details>
+3. Which accounts may go negative, and what enforces it?
+   <details><summary>Answer</summary>Only OUTSIDE: `CHECK (type = 'OUTSIDE' OR balance >= 0)`.
+   OUTSIDE is the mirror of money that entered: after deposits of 1,000 rupees it is -1,000.</details>
+4. Why is the app's UPDATE right on accounts limited to two columns?
+   <details><summary>Answer</summary>The transfer path only changes `balance` and `entry_seq`; a
+   bug (or attack) that tried to change `owner_user_id` is refused by the database.</details>
+5. Change task: add a third demo user "meera". Break question: what happens if
+   LEDGER_SEED_USER_PASSWORD is not set?
+   <details><summary>Answer</summary>Add `new SeedUser("meera", "USER")` to `UserSeeder.USERS`.
+   Unset: the runner logs a warning and seeds nothing; the app still starts.</details>
+
+## M1.2 Transfers, entries and immutability
+
+1. Name the two layers that stop `UPDATE entries ...` and say which one stops a superuser.
+   <details><summary>Answer</summary>Privileges: ledger_app has no UPDATE/DELETE/TRUNCATE
+   ("permission denied"). Triggers: `BEFORE UPDATE OR DELETE` (per row) and `BEFORE TRUNCATE`
+   (per statement) raise "append-only"; triggers stop even the owner.</details>
+2. Why does TRUNCATE need its own trigger?
+   <details><summary>Answer</summary>TRUNCATE does not fire row-level DELETE triggers; it only
+   fires statement-level TRUNCATE triggers.</details>
+3. A transfer was wrong. If you cannot edit it, how is it corrected?
+   <details><summary>Answer</summary>With a new REVERSAL transfer that moves the money back (M4.3);
+   history shows both.</details>
+4. Why can the tests not clean the database between tests, and what do they do instead?
+   <details><summary>Answer</summary>DELETE/TRUNCATE are refused by design. One container per run;
+   every test creates fresh users and accounts (LedgerFixtures).</details>
+
+## M1.3 Zero-sum deferred trigger
+
+1. Why is the zero-sum trigger DEFERRED?
+   <details><summary>Answer</summary>Entries are inserted one at a time. After the first insert the
+   sum is -amount, not zero. Deferred runs the check at COMMIT, when both entries exist.</details>
+2. What does it protect if the Java code has a bug?
+   <details><summary>Answer</summary>A wrong sign, a missing second entry, a wrong amount: the
+   COMMIT fails, the whole transaction rolls back, nothing is saved (T6).</details>
+3. Why is there a second trigger on transfers?
+   <details><summary>Answer</summary>A transfer with zero entries sums to zero and inserts no
+   entries, so the entries trigger never fires. The transfers trigger checks count >= 2.</details>
+4. Predict: inside one transaction you run `SELECT now()`, sleep 50 ms, `SELECT now()`. Same value?
+   <details><summary>Answer</summary>Yes: now() is the transaction start time. clock_timestamp()
+   moves. That is why created_at uses clock_timestamp() after the lock (BUILD-PROMPT 5.5).</details>
+5. Break question: name an unbalanced change the trigger does NOT catch.
+   <details><summary>Answer</summary>Two entries that sum to zero but use the wrong accounts, or a
+   cached balance updated wrongly (the trigger checks entries, not accounts.balance): the
+   integrity job (M4.5) catches the second.</details>
