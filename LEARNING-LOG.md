@@ -8,8 +8,8 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Double-entry and zero-sum invariant · explained · 2026-12-11 · M1.3
 - Append-only history and reversals · explained · 2026-12-11 · M1.2, M4.3
 - Integer minor units (paise) · explained · 2026-12-11 · M1.1
-- Database transactions (all or nothing) · not started · — · M2.1
-- Idempotency keys and request hashing · not started · — · M2.2
+- Database transactions (all or nothing) · explained · 2026-12-11 · M2.1
+- Idempotency keys and request hashing · explained · 2026-12-11 · M2.2
 - Row locks, SELECT ... FOR UPDATE, lost update, isolation levels · not started · — · M3.1
 - Deadlocks and lock ordering · not started · — · M3.2
 - Cached vs derived balance · not started · — · M4.5

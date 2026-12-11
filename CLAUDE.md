@@ -80,3 +80,7 @@ explain and change every part with AI off. Coach first, coder second.
 ## Lessons (add a line whenever Anson corrects the same thing twice)
 - Stage files by name, never `git add -A` (it swept in stray AGENTS.md and .codex/ in M0.1).
 - Write files as UTF-8 without BOM; PowerShell 5.1 Get-Content/Set-Content garble non-ASCII.
+- `gh pr merge --delete-branch` also deletes the LOCAL branch: to move stacked work onto main
+  afterwards, stash, then `git switch -C <branch> origin/main` (or rebase --onto using a SHA), then pop.
+- Test refusals (statements expected to fail) run inside a transaction that is rolled back, so a
+  regressed guard cannot leave bad rows in the shared test database.
