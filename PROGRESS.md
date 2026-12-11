@@ -2,6 +2,16 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 3 · Tasks M0.3 Flyway, Testcontainers, ArchUnit + M0.4 CI · done (PR, CI pending)
+Done: branch feat/M0.3-M0.4-flyway-testcontainers-ci. pom: starter-jdbc, starter-flyway + flyway-database-postgresql, postgresql driver, jdbc/flyway test starters, spring-boot-testcontainers, testcontainers-postgresql + junit-jupiter (TC 2.0.5), archunit-junit5 1.5.1. application.yml imports the repo .env; dev datasource = ledger_app, Flyway = owner; dev block off under profile test. V1__baseline. support/PostgresTestDatabase (owner via @ServiceConnection(type=FlywayConnectionDetails), ledger_app via JdbcConnectionDetails, same 01-roles.sh, tag read from docker-compose.yml), @IntegrationTest, test-classpath config forcing profile test. PropertyCheck + self-test. EnginePurityTest (+ impure fixture proving the rule fires). JVM in UTC. .github/workflows/ci.yml (backend + gitleaks).
+Checks: spotless:check ok; verify BUILD SUCCESS, Tests run: 14, Failures: 0 (DatabaseSetupTest 6, HealthEndpointTest 1, PropertyCheckTest 5, EnginePurityTest 2). Dev: jar against Compose DB -> health 200 UP, Flyway "Successfully applied 1 migration", flyway_schema_history installed_by ledger_owner, ledger_app SELECT yes / UPDATE no. gitleaks v8.30.1 (Docker): history 7 commits + working tree, no leaks.
+Problem seen: first Testcontainers run: `FATAL: invalid value for parameter "TimeZone": "Asia/Calcutta"` (Windows IST alias, not in the PG18 image's tzdata) -> JVM in UTC (D-021). Also found and closed a gap: a plain @SpringBootTest would have used the dev datasource; now every test context has profile test.
+Decisions: D-020 to D-024; ADR-0004 (own property helper).
+Learning: Testcontainers, randomised testing with seeds = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: M0.4 "CI green on GitHub" pending the first run on the PR.
+Next: M1.1 Users and accounts.
+Open questions for Anson: none.
+
 ## 2026-12-11 · Session 2 · Task M0.2 Postgres in Docker · done (PR #2)
 Done: branch feat/M0.2-postgres-docker. docker-compose.yml (postgres:18, named volume ledger-pgdata at /var/lib/postgresql, healthcheck pg_isready, port 5433, restart unless-stopped, log_statement=ddl, log_lock_waits=on, env from .env); db/init/01-roles.sh (ledger_app LOGIN, CONNECT + schema USAGE, default privileges SELECT/INSERT on owner's tables, no CREATE on public); scripts/db-up, db-down, db-reset (type "wipe"), db-psql (-As owner|app, connects via -h postgres so passwords are checked); README dev-database section.
 Checks: db-up -> "Postgres is healthy on localhost:5433"; compose ps healthy (18.7); \du shows both roles; app login works, wrong password -> "password authentication failed"; as ledger_app on a scratch table: INSERT/SELECT ok, UPDATE/DELETE/TRUNCATE -> "permission denied for table", CREATE TABLE -> "permission denied for schema public"; down/up kept a marker row; compose config ok; spotless:check ok; verify BUILD SUCCESS (Tests run: 1, Failures: 0).

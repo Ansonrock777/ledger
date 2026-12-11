@@ -71,9 +71,9 @@
         "./mvnw verify boots a throwaway Postgres, migrates it, and passes"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. 13 tests green (DatabaseSetupTest, HealthEndpointTest, PropertyCheckTest, EnginePurityTest). D-020..D-023, ADR-0004. Dev run: jar on Compose DB, Flyway V1 installed_by ledger_owner, health UP. M5.2: remove allowEmptyShould from the engine rule."
     },
     {
       "id": "M0.4",
@@ -88,7 +88,7 @@
         "CI green on GitHub (Anson pushes) or workflow dry-read noted in PROGRESS.md"
       ],
       "tests": [],
-      "status": "todo",
+      "status": "in_progress",
       "passes": false,
       "notes": ""
     },

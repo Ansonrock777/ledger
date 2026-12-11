@@ -1,6 +1,10 @@
 spring:
   application:
     name: ledger-api
+  # Read the repo-root .env (the same file Docker Compose uses) so `.\mvnw.cmd spring-boot:run`
+  # needs no extra setup. Works from ledger-api/ (../.env) and from the repo root (.env).
+  config:
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
 
 management:
   endpoints:
@@ -8,3 +12,20 @@ management:
       exposure:
         # Only health is public; metrics come in M4.5, behind STAFF.
         include: health
+
+---
+# Dev database (Docker Compose). Never active in tests: tests use the "test" profile and
+# Testcontainers, so a test that forgets its container fails instead of touching dev data.
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+  # Runtime connection: the least-privilege app role (SELECT/INSERT only, no DDL).
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5433}/${POSTGRES_DB:ledger}
+    username: ledger_app
+    password: ${LEDGER_APP_PASSWORD}
+  # Migrations: Flyway reuses the datasource URL but logs in as the owner role.
+  flyway:
+    user: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
