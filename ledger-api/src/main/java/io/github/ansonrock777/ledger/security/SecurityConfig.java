@@ -37,6 +37,9 @@ class SecurityConfig {
                         .hasRole("STAFF")
                         .requestMatchers(HttpMethod.POST, "/deposits", "/withdrawals", "/transfers/*/reverse")
                         .hasRole("STAFF")
+                        // Reconciliation is back-office work (M5-M7).
+                        .requestMatchers("/statements/**", "/reconciliations/**", "/breaks/**", "/matches/**")
+                        .hasRole("STAFF")
                         .anyRequest()
                         .authenticated())
                 .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))

@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 8 · Milestone M5 (M5.1 statement upload, M5.2 engine + EXACT) · done (PR)
+Done: branch feat/M5-statements-exact. V8 reconciliation tables (runs, matches, match_entries, breaks) with one-way decision triggers and column grants. statement/StatementCsv (strict parser), StatementRepository, StatementController (POST/GET /statements, 1 MB, 409 on same file or known bank line ids). reconciliation/engine (BankLine, BookEntry, Match, Break, Result, Settings, Rule, BreakType, References, Reconciler with EXACT). ReconciliationRepository/Service/Controller (POST /reconciliations, advisory lock, audit). ApiProblem can carry an `errors` list. STAFF-only URLs for /statements, /reconciliations, /breaks, /matches. ImmutabilityTest: plain TRUNCATE of entries/statement_lines is now refused by the new foreign keys first, so the test checks both that and TRUNCATE ... CASCADE reaching the trigger.
+Checks: spotless ok; verify BUILD SUCCESS locally, surefire Tests run: 148, failsafe 2, Failures: 0 (new: StatementCsvTest 5, StatementApiTest 6, ExactMatchTest 5, ReconciliationApiTest 2, ReconciliationSchemaTest 4).
+Decisions: D-039, D-040.
+Learning: hash map / set = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M6 (AMOUNT_DATE, edit distance, FUZZY_REF).
+Open questions for Anson: none.
+
 ## 2026-12-11 · Session 8 · Task M4.6 Crash test · done (PR)
 Done: branch feat/M4.6-crash-test. transfer/CrashPoints (halt hooks, inert without fault-test profile + point), wired into TransferService.post. maven-failsafe-plugin (Boot-managed) runs *IT after package. CrashIT: real jar in its own process, both T4 variants. PostgresTestDatabase.newContainer() shared.
 Checks: spotless ok; verify BUILD SUCCESS locally: surefire Tests run: 126, failsafe Tests run: 2, Failures: 0.

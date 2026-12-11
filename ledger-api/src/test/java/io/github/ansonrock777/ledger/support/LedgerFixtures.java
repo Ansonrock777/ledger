@@ -101,6 +101,22 @@ public class LedgerFixtures {
         return post("DEPOSIT", outsideAccountId(), accountId, paise, "BANK-" + UUID.randomUUID());
     }
 
+    /** A deposit or withdrawal with a chosen bank reference (reconciliation tests). Returns the transfer id. */
+    public long bankMove(String kind, long accountId, long paise, String bankReference) {
+        long outside = outsideAccountId();
+        return kind.equals("DEPOSIT")
+                ? post("DEPOSIT", outside, accountId, paise, bankReference)
+                : post("WITHDRAWAL", accountId, outside, paise, bankReference);
+    }
+
+    /** The OUTSIDE account's entry of a deposit or withdrawal: what reconciliation matches. */
+    public long outsideEntryOf(long transferId) {
+        return jdbc.sql("""
+                        SELECT e.id FROM entries e JOIN accounts a ON a.id = e.account_id
+                        WHERE e.transfer_id = :t AND a.type = 'OUTSIDE'
+                        """).param("t", transferId).query(Long.class).single();
+    }
+
     /** A user-to-user transfer, posted correctly. Returns the transfer id. */
     public long transfer(long fromAccountId, long toAccountId, long paise) {
         return post("TRANSFER", fromAccountId, toAccountId, paise, null);

@@ -25,7 +25,7 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 ## DSA concepts
 
 - Big-O · not started · — · all engine tasks
-- Hash map / set · not started · — · M5.2
+- Hash map / set · explained · 2026-12-11 · M5.2
 - Sorting + two pointers · not started · — · M6.1
 - Trees and sorted maps · explained · 2026-12-11 · M4.4
 - Binary search · explained · 2026-12-11 · M4.4

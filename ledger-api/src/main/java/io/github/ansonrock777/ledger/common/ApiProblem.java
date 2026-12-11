@@ -1,5 +1,6 @@
 package io.github.ansonrock777.ledger.common;
 
+import java.util.List;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -11,11 +12,22 @@ public class ApiProblem extends RuntimeException {
 
     private final HttpStatus status;
     private final String title;
+    private final List<String> errors;
 
     public ApiProblem(HttpStatus status, String title, String detail) {
+        this(status, title, detail, List.of());
+    }
+
+    /** With a list of client-safe problems (e.g. one per bad CSV line), sent as "errors". */
+    public ApiProblem(HttpStatus status, String title, String detail, List<String> errors) {
         super(detail);
         this.status = status;
         this.title = title;
+        this.errors = List.copyOf(errors);
+    }
+
+    public List<String> errors() {
+        return errors;
     }
 
     public HttpStatus status() {

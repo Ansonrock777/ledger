@@ -17,6 +17,11 @@ spring:
     # {"amountPaise": 1, "amountPaise": 999} is an error, not "last one wins".
     read:
       strict-duplicate-detection: true
+  # Statement uploads (M5.1): a bigger file is refused with 413 before we read it.
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 1MB
   # Errors are RFC 9457 ProblemDetail JSON.
   mvc:
     problemdetails:

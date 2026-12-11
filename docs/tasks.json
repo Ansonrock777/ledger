@@ -353,9 +353,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M5-statements-exact; D-039."
     },
     {
       "id": "M5.2",
@@ -371,9 +371,9 @@
         "./mvnw verify green"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": "From M0.3 (D-023): set allowEmptyShould(false) in EnginePurityTest once the engine package exists."
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M5-statements-exact; D-040; V8 reconciliation tables."
     },
     {
       "id": "M6.1",
