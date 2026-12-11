@@ -470,9 +470,9 @@
         "./mvnw verify green"
       ],
       "tests": ["T8_statementWithFivePlantedProblems"],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M7.3-generator-t8; D-043. T8 in its own database (own Spring context)."
     },
     {
       "id": "M8.0",
