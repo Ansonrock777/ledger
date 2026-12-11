@@ -41,13 +41,13 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 
 ## Docker concepts (section 7A.3)
 
-- Image vs container · not started · — · M0.2
-- Volume · not started · — · M0.2
-- Port mapping · not started · — · M0.2
-- Environment variables and .env · not started · — · M0.2
-- Healthcheck and startup order · not started · — · M0.2
-- Compose network and service names · not started · — · M0.2, M9.2
-- Init scripts run once · not started · — · M0.2
+- Image vs container · explained · 2026-12-11 · M0.2
+- Volume · explained · 2026-12-11 · M0.2
+- Port mapping · explained · 2026-12-11 · M0.2
+- Environment variables and .env · explained · 2026-12-11 · M0.2
+- Healthcheck and startup order · explained · 2026-12-11 · M0.2
+- Compose network and service names · explained · 2026-12-11 · M0.2, M9.2
+- Init scripts run once · explained · 2026-12-11 · M0.2
 - Same image tag in dev, tests and CI · not started · — · M0.2, M0.3
 - Testcontainers · not started · — · M0.3
 - Multi-stage builds and non-root user · not started · — · M9.2

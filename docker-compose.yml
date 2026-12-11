@@ -1,0 +1,33 @@
+services:
+  postgres:
+    # Pinned major version, never `latest`. Testcontainers tests must use the same tag.
+    image: postgres:18
+    restart: unless-stopped
+    # Credentials come from .env (copy .env.example). A missing value fails loudly.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ledger}
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env (copy .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env (copy .env.example)}
+      # Read by db/init/01-roles.sh when it creates the ledger_app role.
+      LEDGER_APP_PASSWORD: ${LEDGER_APP_PASSWORD:?set it in .env (copy .env.example)}
+    # Host port 5433 avoids clashing with a locally installed Postgres.
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Named volume keeps the data across restarts. The Postgres 18 image keeps its
+      # data dir under /var/lib/postgresql (mounting .../data is the old layout).
+      - ledger-pgdata:/var/lib/postgresql
+      # Scripts here run once, on the first start of an empty volume.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    # Shows schema changes and lock waits in the logs; useful in M3.
+    command: ["postgres", "-c", "log_statement=ddl", "-c", "log_lock_waits=on"]
+    # Marks the container "healthy" once Postgres accepts connections ($$ = expanded inside the container).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  ledger-pgdata: {}

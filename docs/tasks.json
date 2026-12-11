@@ -52,9 +52,9 @@
         "Explain-back 7A.4 done"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "Done 2026-12-11. postgres:18 (D-016), .env only (D-017), init script hides role password from logs (D-018). UPDATE check used a scratch table; real entries check in M1.2/T5. Explain-back questions in docs/EXPLAIN-BACK.md. Live db-reset run left for Anson."
     },
     {
       "id": "M0.3",

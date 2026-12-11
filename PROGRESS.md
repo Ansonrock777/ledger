@@ -2,6 +2,16 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 2 · Task M0.2 Postgres in Docker · done (awaiting explain-back, commit, PR)
+Done: branch feat/M0.2-postgres-docker. docker-compose.yml (postgres:18, named volume ledger-pgdata at /var/lib/postgresql, healthcheck pg_isready, port 5433, restart unless-stopped, log_statement=ddl, log_lock_waits=on, env from .env); db/init/01-roles.sh (ledger_app LOGIN, CONNECT + schema USAGE, default privileges SELECT/INSERT on owner's tables, no CREATE on public); scripts/db-up, db-down, db-reset (type "wipe"), db-psql (-As owner|app, connects via -h postgres so passwords are checked); README dev-database section.
+Checks: db-up -> "Postgres is healthy on localhost:5433"; compose ps healthy (18.7); \du shows both roles; app login works, wrong password -> "password authentication failed"; as ledger_app on a scratch table: INSERT/SELECT ok, UPDATE/DELETE/TRUNCATE -> "permission denied for table", CREATE TABLE -> "permission denied for schema public"; down/up kept a marker row; compose config ok; spotless:check ok; verify BUILD SUCCESS (Tests run: 1, Failures: 0).
+Problem seen: first run logged the ledger_app password in plain text (log_statement=ddl also applies during init). Fixed with SET log_statement='none' in the init script (D-018); verified on a throwaway stack; leaked log line gone after down/up. Anson's .env.local renamed to .env (D-017).
+Decisions: D-016 to D-019.
+Learning: 7 Docker concepts explained; explain-back questions written to docs/EXPLAIN-BACK.md (D-019: no chat quizzes).
+Half-done: db-reset.ps1 not run live (deletes the volume; run with Anson). Real `UPDATE entries` check waits for the entries table (M1.2, T5).
+Next: M0.3 Flyway, Testcontainers, ArchUnit.
+Open questions for Anson: does .\mvnw.cmd spring-boot:run start in your terminal (D-015)?
+
 ## 2026-12-10 · Session 1 · Task M0.1 Backend skeleton and version pins · done (awaiting explain-back, commit, PR)
 Done: branch feat/M0.1-backend-skeleton. Maven wrapper 3.3.4 (official only-script files, Maven 3.9.16 zip SHA-256 pinned), pom (Boot 4.2.0, Java 25, webmvc, actuator, webmvc-test, Spotless + palantir), LedgerApplication, application.yml (only health exposed), HealthEndpointTest, .env.example, README stub.
 Checks: spotless:check BUILD SUCCESS; verify BUILD SUCCESS (Tests run: 1, Failures: 0); java -jar + GET /actuator/health -> HTTP 200 {"groups":["liveness","readiness"],"status":"UP"}.
