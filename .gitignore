@@ -34,3 +34,6 @@ Thumbs.db
 # Other AI tools' local copies (not tracked)
 AGENTS.md
 .codex/
+
+# Generated demo statements and ground truth (ledger.demo.dir)
+demo-data/

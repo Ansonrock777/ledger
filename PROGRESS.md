@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-11 · Session 8 · Task M7.3 Generator and T8 · done (PR)
+Done: branch feat/M7.3-generator-t8. reconciliation/demo: ScenarioGenerator (seeded scenario + CSV + ground truth), ScenarioLoader (books via TransferService), DemoDataRunner (profile demo). DevUserSeedRunner ordered before it. T8ReconciliationTest (own database, exact ground truth), ScenarioGeneratorTest (determinism, engine = ground truth for 200 seeds), GeneratedStatementTest (CSV passes the strict parser; it caught unquoted commas). demo-data/ git-ignored.
+Checks: spotless ok; verify BUILD SUCCESS locally, surefire Tests run: 183, failsafe 2, Failures: 0.
+Decisions: D-043.
+Learning: questions in docs/EXPLAIN-BACK.md.
+Half-done: none. Milestones M5-M7 complete; backend feature work done.
+Next: M8 break-review UI.
+Open questions for Anson: none.
+
 ## 2026-12-11 · Session 8 · Tasks M6.1-M7.2 (AMOUNT_DATE, edit distance, FUZZY_REF, subset sum, GROUP, breaks) · done (PR)
 Done: branch feat/M6-M7-matching-breaks. engine: EditDistance (table + rolling), SubsetSum (backtracking, caps, up to 2), Reconciler full pipeline (EXACT, duplicates, AMOUNT_DATE two pointers, FUZZY_REF buckets, GROUP, leftovers) with History (rejected pairs, matched lines); Settings.lookaroundDays. Service: history, closing stale breaks. ReviewRepository + ReviewController (matches list/confirm/reject, breaks list/detail/explain, audit, breaks_open gauge). Entry created_at now never goes backwards per account (GREATEST with the previous entry).
 Checks: spotless ok; verify BUILD SUCCESS locally, surefire Tests run: 179, failsafe 2, Failures: 0 (new: EditDistanceTest 2, SubsetSumTest 4, MatchingStepsTest 14, ReconcilerPropertyTest 2, ReviewApiTest 7, IntegrityTest +1). One earlier run had a one-off T7 integrity failure (OUTSIDE created_at stepped back); see D-042.

@@ -6,11 +6,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /** Seeds the demo users on start-up of the dev app (never in tests). Passwords come from .env. */
 @Component
 @Profile("!test")
+@Order(Ordered.LOWEST_PRECEDENCE - 10) // before the demo data runner, which needs these users
 class DevUserSeedRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevUserSeedRunner.class);

@@ -421,3 +421,21 @@ change task with AI off.
 8. Break question: in `Reconciler.amountDate`, remove the `timesChosen == 1` check. Which test goes red?
    <details><summary>Answer</summary>`MatchingStepsTest.amountDateNeedsUniquenessOnBothSides`: two lines would compete
    for one entry and the first would win by luck.</details>
+
+## M7.3 Generator and T8
+
+1. Why is the generator seeded, and what does "same seed, same scenario" buy us?
+   <details><summary>Answer</summary>A failing T8 can be repeated exactly (`-Dt8.seed=...`), and the demo is the
+   same every time. Randomness without a seed would make failures impossible to reproduce.</details>
+2. Why are the planted amounts hand-picked instead of random?
+   <details><summary>Answer</summary>GROUP searches sums of 2-5 leftover entries. Random amounts could accidentally add
+   up to a leftover line and turn a planted MISSING_IN_LEDGER into a wrong group match; T8 would then fail by luck.</details>
+3. Why does the ground truth expect three extra MISSING_AT_BANK breaks next to the AMBIGUOUS_GROUP?
+   <details><summary>Answer</summary>The engine refuses to guess which 70,000 belongs to the 100,000 line, so all three
+   candidates stay unmatched until a human decides. That is the price of "do not guess".</details>
+4. Why does T8 need its own database?
+   <details><summary>Answer</summary>Other tests leave unmatched deposits in the shared database. They would be loaded
+   for the same dates and show up as extra MISSING_AT_BANK breaks, so "found breaks = planted problems" could not hold.</details>
+5. Break question: change the typo line's date from 5 days off to 1 day off. What happens, and why is that correct?
+   <details><summary>Answer</summary>AMOUNT_DATE (surest first) confirms it on amount and date alone before FUZZY_REF
+   looks at it; the ground truth (FUZZY_REF suggestion) no longer matches and T8 fails.</details>
