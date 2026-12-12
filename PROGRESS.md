@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-12 · Session 9 · Task M9.2 Application image · done (PR, not merged: needs Anson's yes)
+Done: branch feat/M9.2-app-image. ledger-api/Dockerfile (Maven build stage, JRE run stage, non-root), .dockerignore, Compose `api` service in profile `app`.
+Checks: built and started as an isolated Compose project with test-only values: health UP, staff sign-in via /me, uid 999 (ledger), image 373 MB; torn down with its own volume. Backend tests unchanged (no Java changes).
+Decisions: D-049.
+Learning: multi-stage builds, Compose networking, healthcheck order = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: PR waits for Anson (deployment config is on the ask-first list).
+Next: M9.3 docs.
+Open questions for Anson: say yes to merging the M9.2 PR (Dockerfile + Compose app profile).
+
 ## 2026-12-12 · Session 9 · Task M8.4 End-to-end and accessibility · done (PR)
 Done: branch feat/M8.4-e2e-a11y. Playwright e2e (log in, open, explain, Esc) with axe on every page in dark and light; shortcuts switch, field token, titles, loading status, reduced motion, unsaved-note guard, unique link names, stronger highlight, one selected style, neutral toasts. scripts/review-stack.ps1 hardened (tolerant -Down). tests/e2e/README.md. CI e2e job added to the proposal.
 Checks: lint ok, typecheck ok, build ok; Playwright 8 passed (6 unit + 2 e2e: dark and light) against a fresh review stack. PR #18 review: axe had only checked light (Playwright default); dark is now emulated. Suggestions grid reflows on narrow screens.

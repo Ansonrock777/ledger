@@ -31,5 +31,27 @@ services:
       retries: 10
       start_period: 10s
 
+  # The API in a container (M9.2). Opt-in: `docker compose --profile app up` starts it next to
+  # Postgres; plain `docker compose up` still starts only the database.
+  api:
+    profiles: ["app"]
+    build: ./ledger-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Inside Compose the database is reached by its service name, not localhost: each container
+      # has its own localhost.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ledger}
+      SPRING_DATASOURCE_USERNAME: ledger_app
+      SPRING_DATASOURCE_PASSWORD: ${LEDGER_APP_PASSWORD:?set it in .env (copy .env.example)}
+      SPRING_FLYWAY_USER: ${POSTGRES_USER:?set it in .env (copy .env.example)}
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env (copy .env.example)}
+      LEDGER_SEED_USER_PASSWORD: ${LEDGER_SEED_USER_PASSWORD:-}
+      LEDGER_SEED_STAFF_PASSWORD: ${LEDGER_SEED_STAFF_PASSWORD:-}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    restart: unless-stopped
+
 volumes:
   ledger-pgdata: {}
