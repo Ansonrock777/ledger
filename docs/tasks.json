@@ -607,9 +607,9 @@
         "docs/concepts/*.md rewritten by Anson"
       ],
       "tests": [],
-      "status": "todo",
+      "status": "done",
       "passes": false,
-      "notes": ""
+      "notes": "PR docs/M9.3-docs; D-050. passes=false only for docs/concepts/*.md: drafted by Claude, Anson rewrites them in his own words."
     },
     {
       "id": "M9.4",
