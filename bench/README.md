@@ -18,7 +18,8 @@ the same 6 cores. Treat the numbers as a comparison between scenarios, not as se
 ## Scenarios
 
 - **spread**: `POST /transfers` of ₹1 between random pairs of the 20 accounts. Each transfer locks
-  two of 20 rows, so most transfers do not wait for each other.
+  two of 20 rows; two random transfers share an account about 19 % of the time (estimated, lock
+  waits were not measured).
 - **hot**: `POST /deposits` of ₹1 into a random account by staff. Every deposit also locks the single
   OUTSIDE account row, so all deposits queue behind one lock (BUILD-PROMPT 9.1 "hot account").
 - **auth**: `GET /me` only: one HTTP Basic login and no ledger work. It shows what every request pays
@@ -52,16 +53,20 @@ run 2, with logging of any non-201 response added to the script, had none.
 
 ## What the numbers say
 
-- **The ceiling here is logging in, not the ledger.** `GET /me` does no ledger work and still tops
-  out at about 127 requests/s: every request is an HTTP Basic login, and checking a BCrypt hash
-  (strength 10) costs tens of milliseconds of CPU on purpose. Transfers reach 103/s, so the
+- **The ceiling here is mostly the cost of a request, not the ledger.** `GET /me` does no ledger
+  work and still tops out at about 127 requests/s. It pays HTTP, the security filters, JSON and
+  an HTTP Basic login, whose BCrypt check (strength 10) costs tens of milliseconds of CPU on
+  purpose; BCrypt is most likely the biggest part, but it was not measured on its own. Transfers reach 103/s, so the
   locks, the two entries, the balance updates and the zero-sum check add only about 20 % on top.
   At 50 users with no pause the requests queue for CPU, which is where most of the 400-700 ms
   latency comes from.
 - **The hot account shows in the tail.** Deposits run at about the same rate as transfers (90-96/s
   vs 103/s), but their p95 is about 45 % higher (1,018 ms vs 705 ms) and their p99 is 1.7 times
   higher: every deposit waits for the single OUTSIDE row lock, so a slow one holds up all the
-  others, while spread transfers lock 2 of 20 rows and rarely wait for each other.
+  others, while spread transfers wait only when their accounts overlap. Caveats: the two
+  scenarios also differ by endpoint (staff deposits vs customer transfers), there was one spread
+  run, and the hot rate varied between runs (89.5 and 96.0/s), so the rate gap is within noise;
+  the tail gap is the clearer signal.
 - **At 100x.** Logins first: a session token or a much cheaper credential check per request instead
   of BCrypt every time (BCrypt belongs at sign-in only). Then the hot row: several OUTSIDE shard
   accounts (deposit into a random shard, sum the shards for reporting), or not caching the OUTSIDE

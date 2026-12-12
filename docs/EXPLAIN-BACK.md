@@ -492,8 +492,9 @@ change task with AI off.
 ## M9.1 Benchmark
 
 1. Transfers reach 103/s but `GET /me`, which does no ledger work, only 127/s. What does that tell you?
-   <details><summary>Answer</summary>Most of each request's cost is the HTTP Basic login: BCrypt is slow on purpose
-   (to make password guessing expensive), and it runs on every request. The ledger work adds only about 20 %.</details>
+   <details><summary>Answer</summary>Most of each request's cost is paid before any ledger code runs: HTTP, the
+   security filters and, most likely the biggest part, the BCrypt check of the Basic login (slow on purpose, to make
+   password guessing expensive), on every request. The ledger work adds only about 20 %. (BCrypt alone was not measured.)</details>
 2. Deposits and transfers have nearly the same rate. Why does the hot account still matter?
    <details><summary>Answer</summary>Every deposit waits for the one OUTSIDE row lock, so the slowest deposit delays all
    others: p95 is 45 % worse and p99 1.7 times worse. Rate hides queueing; tail latency shows it.</details>
