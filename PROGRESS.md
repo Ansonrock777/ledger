@@ -2,6 +2,21 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-12 · Session 9 · Task M9.4 Demo and release prep · done (PR), passes=false (Anson's decisions)
+Done: branch docs/M9.4-release-prep-v2 (v1, PR #22, was closed: its history had test passwords on curl command lines, which the secrets scan flags; the clean branch avoids a force push). docs/demo-script.md (six beats, commands, backing tests), docs/resume-bullets.md (measured numbers with sources). Secrets scan (gitleaks v8.30.1, full history): 60 commits, no leaks found.
+Final checks: backend spotless:check ok, mvnw verify BUILD SUCCESS (surefire 185, failsafe 2, 0 failures); review-ui lint ok, typecheck ok, build ok, Playwright 8 passed (6 unit + 2 e2e with axe, dark and light) against a fresh review stack; gitleaks 60 commits no leaks. scripts/review-stack.ps1 now runs a copy of the jar (a running stack had locked target/*.jar and made verify fail at repackage).
+Decisions: D-051.
+Half-done: none of Claude's. Waiting for Anson: (1) merge PR #20 (container image, deployment config); (2) yes/no on the CI jobs in docs/proposals/ci-frontend.md; (3) confirm the UI library picks (M8.0); (4) read ADR-0001 (M3.3); (5) rewrite docs/concepts in your own words (M9.3); (6) decide when to make the repo public; (7) the 90-minute AI-off review session: explain and hand-trace two earlier concepts on paper (suggested: the deadlock in T3 and the edit-distance table), any time you like.
+Next: project complete apart from the items above.
+
+## 2026-12-12 · Session 9 · Task M9.3 Docs · done (PR), passes=false (Anson's rewrite)
+Done: branch docs/M9.3-docs. README (quickstart, diagram, 8 tests, numbers, 100x, not building, did not build), docs/design.md (comparison with Square Books and Stripe Ledger from their published posts), docs/adr/0003-cached-balance-integrity-job.md, docs/concepts/ (37 drafts + index).
+Checks: documentation only; commands and file paths in the README checked against the repo.
+Decisions: D-050.
+Half-done: concepts need Anson's own words (BUILD-PROMPT 2.1).
+Next: M9.4 demo script, resume bullets, secrets scan, final checks.
+Open questions for Anson: rewrite docs/concepts/*.md in your own words when studying.
+
 ## 2026-12-12 · Session 9 · Task M9.2 Application image · done (PR, not merged: needs Anson's yes)
 Done: branch feat/M9.2-app-image. ledger-api/Dockerfile (Maven build stage, JRE run stage, non-root), .dockerignore, Compose `api` service in profile `app`.
 Checks: built and started as an isolated Compose project with test-only values: health UP, staff sign-in via /me, uid 999 (ledger), image 373 MB; torn down with its own volume. Backend tests unchanged (no Java changes).
@@ -10,6 +25,16 @@ Learning: multi-stage builds, Compose networking, healthcheck order = explained;
 Half-done: PR waits for Anson (deployment config is on the ask-first list).
 Next: M9.3 docs.
 Open questions for Anson: say yes to merging the M9.2 PR (Dockerfile + Compose app profile).
+
+## 2026-12-12 · Session 9 · Task M9.1 Benchmark · done (PR)
+Done: branch feat/M9.1-benchmark. bench/transfers.js (k6: spread, hot, auth scenarios, 50 VUs, 60 s), bench/README.md (setup, method, results, analysis), raw summaries in bench/results/.
+Results (HP Victus 15, Ryzen 5 5600H): spread 103.3 transfers/s p95 705 ms; hot 96.0 deposits/s p95 1,018 ms (run 1 89.5/s with 4 unexplained client-side non-201s); auth 126.8 req/s p95 504 ms.
+Decisions: D-048.
+Learning: hot account contention = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: none.
+Next: M9.2 application image (needs Anson's yes before merge: deployment config), M9.3 docs.
+Open questions for Anson: none new.
+
 
 ## 2026-12-12 · Session 9 · Task M8.4 End-to-end and accessibility · done (PR)
 Done: branch feat/M8.4-e2e-a11y. Playwright e2e (log in, open, explain, Esc) with axe on every page in dark and light; shortcuts switch, field token, titles, loading status, reduced motion, unsaved-note guard, unique link names, stronger highlight, one selected style, neutral toasts. scripts/review-stack.ps1 hardened (tolerant -Down). tests/e2e/README.md. CI e2e job added to the proposal.
