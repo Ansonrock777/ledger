@@ -488,3 +488,19 @@ change task with AI off.
 4. Why does the e2e test need a fresh stack after 8 runs?
    <details><summary>Answer</summary>Each run explains one open break and history is append-only: nothing can be
    "un-explained". A new throwaway database brings back the 8 planted breaks.</details>
+
+## M9.1 Benchmark
+
+1. Transfers reach 103/s but `GET /me`, which does no ledger work, only 127/s. What does that tell you?
+   <details><summary>Answer</summary>Most of each request's cost is paid before any ledger code runs: HTTP, the
+   security filters and, most likely the biggest part, the BCrypt check of the Basic login (slow on purpose, to make
+   password guessing expensive), on every request. The ledger work adds only about 20 %. (BCrypt alone was not measured.)</details>
+2. Deposits and transfers have nearly the same rate. Why does the hot account still matter?
+   <details><summary>Answer</summary>Every deposit waits for the one OUTSIDE row lock, so the slowest deposit delays all
+   others: p95 is 45 % worse and p99 1.7 times worse. Rate hides queueing; tail latency shows it.</details>
+3. Why is "everything on one laptop" a caveat?
+   <details><summary>Answer</summary>k6, the API and Postgres compete for the same 6 cores, so the numbers compare
+   scenarios with each other; they are not the capacity of a real server.</details>
+4. How would you remove the hot-row bottleneck?
+   <details><summary>Answer</summary>Several OUTSIDE shard accounts (each deposit picks one; reports sum them), or stop
+   caching the OUTSIDE balance so nothing has to update one row (its balance is derived from entries).</details>

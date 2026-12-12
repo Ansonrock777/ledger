@@ -573,9 +573,9 @@
         "Raw results in bench/, real numbers only"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": ""
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M9.1-benchmark; D-048. Results in bench/README.md and bench/results/."
     },
     {
       "id": "M9.2",
