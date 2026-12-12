@@ -26,7 +26,9 @@ to http://localhost:3000 as `staff` and work through the breaks. A throwaway sta
 passwords that books, uploads and reconciles in one go: build the jar first
 (`cd ledger-api; .\mvnw.cmd verify`), then `.\scripts\review-stack.ps1`, then `npm run dev` in `review-ui`
 (see `review-ui/tests/e2e/README.md`).
-A container image and `docker compose --profile app up` are in pull request #20 (waiting for review).
+Or run the API in a container next to Postgres (same `.env`):
+`docker compose --profile app up --build` (API on :8080, or `API_PORT` from `.env`); plain
+`docker compose up` still starts only the database.
 
 ## How it fits together
 
