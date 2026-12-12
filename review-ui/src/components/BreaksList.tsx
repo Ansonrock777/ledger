@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type BreakView, useBreaks } from "@/api/queries";
 import { Badge, Button, ErrorState, Skeleton, toneOfStatus } from "@/components/ui";
+import { useShortcuts } from "@/lib/shortcuts";
 import { formatDate, humanize, kolkataDay } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
 import { formatPaise } from "@/lib/money";
@@ -36,6 +37,7 @@ export function BreaksList() {
   const [type, setType] = useState<string | undefined>(undefined);
   const { data, isPending, isError, error, refetch } = useBreaks(status, type);
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
+  const shortcuts = useShortcuts();
 
   const rows = useMemo(
     () =>
@@ -49,7 +51,7 @@ export function BreaksList() {
   // j / k move between rows, Enter opens (the row's link is focused, so Enter is native).
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!shortcuts.enabled || isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key !== "j" && event.key !== "k") return;
       event.preventDefault();
       const current = links.current.findIndex((link) => link === document.activeElement);
@@ -59,10 +61,11 @@ export function BreaksList() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [rows.length]);
+  }, [rows.length, shortcuts.enabled]);
 
   return (
     <section aria-labelledby="breaks-heading">
+      <title>Breaks · Ledger reconciliation</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 id="breaks-heading" className="text-xl font-semibold">
@@ -82,11 +85,16 @@ export function BreaksList() {
               onClick={() => setStatus(s.value)}
               className={clsx(
                 "px-3 py-1.5 text-sm",
-                status === s.value ? "bg-accent text-accent-ink" : "text-ink-muted [@media(hover:hover)]:hover:text-ink",
+                status === s.value ? "selected" : "text-ink-muted [@media(hover:hover)]:hover:text-ink",
               )}
             >
               {s.label}
-              {s.value && counts[s.value] !== undefined && <span className="num ml-1.5">{counts[s.value]}</span>}
+              {s.value && (
+                <>
+                  {" "}
+                  <span className="num ml-1">{counts[s.value] ?? 0}</span>
+                </>
+              )}
             </button>
           ))}
         </div>
@@ -105,13 +113,14 @@ export function BreaksList() {
         ))}
       </div>
 
-      <div className="mt-6 overflow-x-auto border border-rule bg-surface">
-        {isError ? (
-          <div className="p-6">
-            <ErrorState message={error.message} onRetry={() => refetch()} />
-          </div>
-        ) : (
-          <table className="w-full border-collapse text-sm">
+      {isError ? (
+        <div className="mt-6">
+          <ErrorState message={error.message} onRetry={() => refetch()} />
+        </div>
+      ) : (
+        <div className="mt-6 overflow-x-auto border border-rule bg-surface">
+          {isPending && <span role="status" className="sr-only">Loading breaks</span>}
+          <table className="w-full border-collapse text-sm" aria-busy={isPending}>
             <caption className="sr-only">Breaks, newest date first</caption>
             <thead>
               <tr className="border-b border-rule text-left text-ink-muted">
@@ -125,7 +134,7 @@ export function BreaksList() {
             <tbody>
               {isPending &&
                 Array.from({ length: 6 }, (_, i) => (
-                  <tr key={i} className="border-b border-rule last:border-0">
+                  <tr key={i} aria-hidden className="border-b border-rule last:border-0">
                     {Array.from({ length: 5 }, (_, j) => (
                       <td key={j} className={clsx("px-4 py-3", j === 3 && "money-col")}>
                         <Skeleton className="h-4 w-24" />
@@ -160,14 +169,14 @@ export function BreaksList() {
                         onClick={(e) => e.stopPropagation()}
                       >
                         {humanize(b.type ?? "")}
+                        <span className="ml-2 font-mono text-xs font-normal text-ink-muted">#{b.id}</span>
                       </Link>
-                      <span className="ml-2 font-mono text-xs text-ink-muted">#{b.id}</span>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">{dayOf(b) ? formatDate(dayOf(b)) : "—"}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{dayOf(b) ? formatDate(dayOf(b)) : <span className="text-ink-muted">none</span>}</td>
                     <td className="max-w-56 truncate px-4 py-3 font-mono" title={referenceOf(b)}>
                       {referenceOf(b) || <span className="text-ink-muted">none</span>}
                     </td>
-                    <td className="money-col num px-4 py-3">{amount === undefined ? "—" : formatPaise(amount)}</td>
+                    <td className="money-col num px-4 py-3">{amount === undefined ? <span className="text-ink-muted">none</span> : formatPaise(amount)}</td>
                     <td className="px-4 py-3">
                       <Badge tone={toneOfStatus(b.status)}>{humanize(b.status ?? "")}</Badge>
                     </td>
@@ -176,8 +185,8 @@ export function BreaksList() {
               })}
             </tbody>
           </table>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -194,7 +203,7 @@ function TypeFilter({
   onClick: () => void;
 }) {
   return (
-    <Button size="sm" aria-pressed={active} onClick={onClick} className={clsx(active && "border-accent text-accent")}>
+    <Button size="sm" aria-pressed={active} onClick={onClick} className={clsx(active && "selected")}>
       {label}
       {count !== undefined && <span className="num text-ink-muted">{count}</span>}
     </Button>

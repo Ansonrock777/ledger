@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
 /** Staff sign-in. The password goes to memory only (see api/client.ts), never to storage. */
@@ -23,7 +24,8 @@ export function SignIn() {
         onSubmit={submit}
         className="w-full max-w-sm border border-rule bg-surface p-8"
       >
-        <h1 className="text-xl font-semibold">Reconciliation review</h1>
+        <title>Sign in · Ledger reconciliation</title>
+        <h1 className="text-xl font-semibold">Ledger reconciliation</h1>
         <p className="mt-1 text-sm text-ink-muted">Sign in with your staff account.</p>
 
         <label htmlFor="username" className="mt-6 block text-sm font-medium">
@@ -34,7 +36,9 @@ export function SignIn() {
           name="username"
           autoComplete="username"
           required
-          className="mt-1 w-full border border-rule bg-paper px-3 py-2"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "signin-error" : undefined}
+          className="mt-1 w-full border border-field bg-surface px-3 py-2"
         />
 
         <label htmlFor="password" className="mt-4 block text-sm font-medium">
@@ -47,7 +51,7 @@ export function SignIn() {
           autoComplete="current-password"
           required
           aria-describedby={error ? "signin-error" : undefined}
-          className="mt-1 w-full border border-rule bg-paper px-3 py-2"
+          className="mt-1 w-full border border-field bg-surface px-3 py-2"
         />
 
         {error && (
@@ -56,13 +60,9 @@ export function SignIn() {
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-6 w-full bg-accent px-4 py-2 font-medium text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-60"
-        >
+        <Button type="submit" intent="primary" className="mt-6 w-full" disabled={busy}>
           {busy ? "Signing in…" : "Sign in"}
-        </button>
+        </Button>
       </form>
     </main>
   );

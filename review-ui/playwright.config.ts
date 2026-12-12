@@ -12,7 +12,12 @@ export default defineConfig({
     {
       name: "e2e",
       testDir: "tests/e2e",
-      use: { ...devices["Desktop Chrome"], baseURL: process.env.UI_URL ?? "http://localhost:3000" },
+      use: {
+        ...devices["Desktop Chrome"],
+        // The Chrome already on the machine (no browser download); CI can set PW_CHANNEL="chromium".
+        channel: process.env.PW_CHANNEL ?? "chrome",
+        baseURL: process.env.UI_URL ?? "http://localhost:3000",
+      },
     },
   ],
 });

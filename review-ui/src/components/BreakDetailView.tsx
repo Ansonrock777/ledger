@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useBreak, useExplainBreak } from "@/api/queries";
 import { BankLineCard, EntryCard } from "@/components/Compare";
-import { Badge, Button, ErrorState, Skeleton, toneOfStatus } from "@/components/ui";
+import { Badge, Button, ErrorState, Loading, Skeleton, toneOfStatus } from "@/components/ui";
+import { useShortcuts } from "@/lib/shortcuts";
 import { formatMoment, humanize } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
 
@@ -18,25 +19,29 @@ const MEANING: Record<string, string> = {
   AMBIGUOUS_GROUP: "More than one set of ledger entries adds up to this bank line, so none was chosen.",
 };
 
-/** Esc goes back to the list; e jumps to the explanation box. */
-function useDetailKeys(back: () => void, focusNote: () => void) {
+/**
+ * Esc leaves a field, then goes back to the list (asking first if a note is half written); e jumps
+ * to the explanation box unless single-key shortcuts are switched off.
+ */
+function useDetailKeys(back: () => void, focusNote: () => void, unsavedNote: () => boolean) {
+  const shortcuts = useShortcuts();
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === "Escape") {
         if (isTyping(event.target)) {
           (event.target as HTMLElement).blur();
-        } else {
+        } else if (!unsavedNote() || window.confirm("Discard the explanation you started?")) {
           back();
         }
-      } else if (event.key === "e" && !isTyping(event.target)) {
+      } else if (event.key === "e" && shortcuts.enabled && !isTyping(event.target)) {
         event.preventDefault();
         focusNote();
       }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [back, focusNote]);
+  }, [back, focusNote, unsavedNote, shortcuts.enabled]);
 }
 
 export function BreakDetailView({ id }: { id: number }) {
@@ -48,6 +53,7 @@ export function BreakDetailView({ id }: { id: number }) {
   useDetailKeys(
     () => router.push("/"),
     () => note.current?.focus(),
+    () => (note.current?.value.trim() ?? "") !== "",
   );
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -72,13 +78,13 @@ export function BreakDetailView({ id }: { id: number }) {
   }
   if (isPending) {
     return (
-      <div aria-busy="true" aria-label="Loading break">
+      <Loading label="Loading break">
         <Skeleton className="h-7 w-64" />
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <Skeleton className="h-56" />
           <Skeleton className="h-56" />
         </div>
-      </div>
+      </Loading>
     );
   }
 
@@ -86,6 +92,7 @@ export function BreakDetailView({ id }: { id: number }) {
   const candidates = data.candidateEntries ?? [];
   return (
     <article aria-labelledby="break-heading">
+      <title>{`Break #${b.id}, ${humanize(b.type ?? "")} · Ledger reconciliation`}</title>
       <Link href="/" className="text-sm text-ink-muted [@media(hover:hover)]:hover:text-ink">
         Back to breaks <kbd className="font-mono">Esc</kbd>
       </Link>
@@ -145,7 +152,7 @@ export function BreakDetailView({ id }: { id: number }) {
               required
               aria-invalid={noteError ? true : undefined}
               aria-describedby={noteError ? "note-error" : undefined}
-              className="mt-1 w-full border border-rule bg-surface p-3"
+              className="mt-1 w-full border border-field bg-surface p-3"
             />
             {noteError && (
               <p id="note-error" role="alert" className="text-sm text-danger">

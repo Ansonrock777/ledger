@@ -2,6 +2,15 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-12 · Session 9 · Task M8.4 End-to-end and accessibility · done (PR)
+Done: branch feat/M8.4-e2e-a11y. Playwright e2e (log in, open, explain, Esc) with axe on every page in dark and light; shortcuts switch, field token, titles, loading status, reduced motion, unsaved-note guard, unique link names, stronger highlight, one selected style, neutral toasts. scripts/review-stack.ps1 hardened (tolerant -Down). tests/e2e/README.md. CI e2e job added to the proposal.
+Checks: lint ok, typecheck ok, build ok; Playwright 8 passed (6 unit + 2 e2e) against a fresh review stack.
+Decisions: D-047.
+Learning: questions in docs/EXPLAIN-BACK.md.
+Half-done: none. M8 complete apart from Anson's steps (M8.0 library picks, M8.1 CI job).
+Next: M9.1 benchmark.
+Open questions for Anson: (1) confirm UI library picks (M8.0); (2) yes/no on the CI jobs in docs/proposals/ci-frontend.md.
+
 ## 2026-12-11 · Session 8 · Tasks M8.2-M8.3 Review screens · done (PR)
 Done: branch feat/M8.2-M8.3-review-screens. AppShell, BreaksList (filters, counts, date order, j/k/Enter, states), BreakDetailView (side by side, differences in words, explain form, e/Esc), Suggestions list + MatchDetailView (confirm/reject), query hooks with refetch after decisions, compare/format/keys helpers, themed toasts, plain rule names. scripts/review-stack.ps1 (throwaway stack with demo data), .claude/launch.json.
 Checks: lint ok, typecheck ok, build ok, unit tests 6 passed. Manual run in the browser against review-stack data: list shows 8 open breaks with correct counts; j/k + Enter opens a break; amount mismatch highlighted; e + note + Save -> Explained + toast, list refetched (7 open / 1 explained); Esc back; light theme; suggestion opened and confirmed -> toast, empty state. No console errors.

@@ -18,8 +18,9 @@ function Fields({ rows }: { rows: Row[] }) {
             className={clsx(
               "border-t border-rule py-2",
               r.mono && "font-mono",
-              r.numeric && "num money-col pr-2",
-              r.differs && "bg-highlight",
+              r.numeric && "num pr-2",
+              // The words below carry the meaning; the fill and the left mark help the eye.
+              r.differs && "bg-highlight pl-2 shadow-[inset_3px_0_0_var(--open)]",
             )}
           >
             {r.value}
@@ -41,7 +42,7 @@ export function BankLineCard({ line }: { line: BankLineView }) {
       <div className="mt-3">
         <Fields
           rows={[
-            { label: "Value date", value: line.valueDate ? formatDate(line.valueDate) : "—" },
+            { label: "Value date", value: line.valueDate ? formatDate(line.valueDate) : "none" },
             { label: "Amount", value: formatPaise(line.amountPaise ?? 0), numeric: true },
             { label: "Reference", value: line.reference || "none", mono: true },
             { label: "Description", value: line.description || "none" },
@@ -78,7 +79,7 @@ export function EntryCard({
       <div className="mt-3">
         <Fields
           rows={[
-            { label: "Booked", value: entry.bookedAt ? formatMoment(entry.bookedAt) : "—", differs: diff.date },
+            { label: "Booked", value: entry.bookedAt ? formatMoment(entry.bookedAt) : "not booked", differs: diff.date },
             {
               label: "Amount",
               value: formatPaise(entry.amountPaise ?? 0),

@@ -40,7 +40,8 @@ if ($Down) {
         }
         Remove-Item $pidFile
     }
-    docker stop $container 2>$null | Out-Null
+    $ErrorActionPreference = 'Continue' # no container is fine: nothing to stop
+    docker stop $container 2>&1 | Out-Null
     Write-Host "Database container stopped and removed."
     return
 }

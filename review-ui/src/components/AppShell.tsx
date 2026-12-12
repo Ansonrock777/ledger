@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { SignIn } from "@/components/SignIn";
 import { Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { useShortcuts } from "@/lib/shortcuts";
 
 const NAV = [
   { href: "/", label: "Breaks" },
@@ -19,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { me, signOut } = useAuth();
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
+  const shortcuts = useShortcuts();
 
   if (!me) {
     return <SignIn />;
@@ -38,7 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-current={current ? "page" : undefined}
                   className={clsx(
                     "px-3 py-1.5 text-sm",
-                    current ? "bg-paper font-medium text-ink" : "text-ink-muted [@media(hover:hover)]:hover:text-ink",
+                    current ? "selected" : "text-ink-muted [@media(hover:hover)]:hover:text-ink",
                   )}
                 >
                   {item.label}
@@ -50,6 +52,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="text-ink-muted">
               Signed in as <span className="text-ink">{me.username}</span>
             </span>
+            <Button size="sm" aria-pressed={shortcuts.enabled} onClick={() => shortcuts.setEnabled(!shortcuts.enabled)}>
+              Key shortcuts {shortcuts.enabled ? "on" : "off"}
+            </Button>
             {resolvedTheme && (
               <Button size="sm" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
                 {resolvedTheme === "dark" ? "Light theme" : "Dark theme"}
