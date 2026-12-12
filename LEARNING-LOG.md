@@ -13,7 +13,7 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Row locks, SELECT ... FOR UPDATE, lost update, isolation levels · explained · 2026-12-11 · M3.1
 - Deadlocks and lock ordering · explained · 2026-12-11 · M3.2
 - Cached vs derived balance · explained · 2026-12-11 · M4.5
-- Hot account contention · not started · — · M9.1
+- Hot account contention · explained · 2026-12-11 · M9.1
 - As-of balance and B-tree indexes · explained · 2026-12-11 · M4.4
 - Audit trail · explained · 2026-12-11 · M4.2
 - Authentication vs authorisation, BOLA/IDOR · explained · 2026-12-11 · M4.1
