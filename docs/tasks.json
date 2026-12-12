@@ -590,9 +590,9 @@
         "Explain-back on multi-stage builds, non-root user, postgres host name"
       ],
       "tests": [],
-      "status": "todo",
+      "status": "done",
       "passes": false,
-      "notes": ""
+      "notes": "PR feat/M9.2-app-image; D-049. Built and checked in an isolated Compose project. passes=false: deployment config, waiting for Anson to say yes before merge."
     },
     {
       "id": "M9.3",

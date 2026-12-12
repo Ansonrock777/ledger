@@ -50,4 +50,4 @@ Mastery = explain it in 2 minutes with no notes, and change the code with AI off
 - Init scripts run once · explained · 2026-12-11 · M0.2
 - Same image tag in dev, tests and CI · not started · — · M0.2, M0.3
 - Testcontainers · explained · 2026-12-11 · M0.3
-- Multi-stage builds and non-root user · not started · — · M9.2
+- Multi-stage builds and non-root user · explained · 2026-12-11 · M9.2

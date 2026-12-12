@@ -504,3 +504,22 @@ change task with AI off.
 4. How would you remove the hot-row bottleneck?
    <details><summary>Answer</summary>Several OUTSIDE shard accounts (each deposit picks one; reports sum them), or stop
    caching the OUTSIDE balance so nothing has to update one row (its balance is derived from entries).</details>
+
+## M9.2 Application image
+
+1. Why two stages in the Dockerfile?
+   <details><summary>Answer</summary>Building needs Maven and a JDK (hundreds of MB); running needs only a JRE and the jar.
+   The final image copies just the jar from the build stage: smaller, faster to pull, fewer tools for an attacker.</details>
+2. Why run as a non-root user?
+   <details><summary>Answer</summary>If the app is ever compromised, the attacker gets an unprivileged user with no shell and
+   no home, not root inside the container (and fewer ways to break out of it).</details>
+3. Inside Compose the API connects to `postgres:5432`, but from the laptop it is `localhost:5433`. Why?
+   <details><summary>Answer</summary>Each container has its own localhost. Compose puts the services on one network where each
+   is reachable by its service name; 5433 is only the port mapped on the host for tools running outside Docker.</details>
+4. Why copy `pom.xml` and download dependencies before copying `src/`?
+   <details><summary>Answer</summary>Docker caches each layer. Source changes no longer invalidate the dependency layer, so
+   rebuilds after a code change skip the slow download.</details>
+5. What does `depends_on: condition: service_healthy` add over plain `depends_on`?
+   <details><summary>Answer</summary>Plain depends_on only waits for the container to START; the healthcheck waits until
+   Postgres accepts connections (after its init scripts), so Flyway does not fail on the first start.</details>
+

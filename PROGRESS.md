@@ -17,6 +17,15 @@ Half-done: concepts need Anson's own words (BUILD-PROMPT 2.1).
 Next: M9.4 demo script, resume bullets, secrets scan, final checks.
 Open questions for Anson: rewrite docs/concepts/*.md in your own words when studying.
 
+## 2026-12-12 · Session 9 · Task M9.2 Application image · done (PR, not merged: needs Anson's yes)
+Done: branch feat/M9.2-app-image. ledger-api/Dockerfile (Maven build stage, JRE run stage, non-root), .dockerignore, Compose `api` service in profile `app`.
+Checks: built and started as an isolated Compose project with test-only values: health UP, staff sign-in via /me, uid 999 (ledger), image 373 MB; torn down with its own volume. Backend tests unchanged (no Java changes).
+Decisions: D-049.
+Learning: multi-stage builds, Compose networking, healthcheck order = explained; questions in docs/EXPLAIN-BACK.md.
+Half-done: PR waits for Anson (deployment config is on the ask-first list).
+Next: M9.3 docs.
+Open questions for Anson: say yes to merging the M9.2 PR (Dockerfile + Compose app profile).
+
 ## 2026-12-12 · Session 9 · Task M9.1 Benchmark · done (PR)
 Done: branch feat/M9.1-benchmark. bench/transfers.js (k6: spread, hot, auth scenarios, 50 VUs, 60 s), bench/README.md (setup, method, results, analysis), raw summaries in bench/results/.
 Results (HP Victus 15, Ryzen 5 5600H): spread 103.3 transfers/s p95 705 ms; hot 96.0 deposits/s p95 1,018 ms (run 1 89.5/s with 4 unexplained client-side non-201s); auth 126.8 req/s p95 504 ms.
@@ -25,6 +34,7 @@ Learning: hot account contention = explained; questions in docs/EXPLAIN-BACK.md.
 Half-done: none.
 Next: M9.2 application image (needs Anson's yes before merge: deployment config), M9.3 docs.
 Open questions for Anson: none new.
+
 
 ## 2026-12-12 · Session 9 · Task M8.4 End-to-end and accessibility · done (PR)
 Done: branch feat/M8.4-e2e-a11y. Playwright e2e (log in, open, explain, Esc) with axe on every page in dark and light; shortcuts switch, field token, titles, loading status, reduced motion, unsaved-note guard, unique link names, stronger highlight, one selected style, neutral toasts. scripts/review-stack.ps1 hardened (tolerant -Down). tests/e2e/README.md. CI e2e job added to the proposal.
