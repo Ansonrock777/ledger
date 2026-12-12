@@ -76,7 +76,7 @@ body {
 }
 
 /* The money column, ruled like an account book: a double rule on its left edge. */
-.money-col {
+@utility money-col {
   border-left: 3px double var(--accent);
 }
 

@@ -4,7 +4,7 @@ Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md A
 
 ## 2026-12-12 · Session 9 · Task M8.4 End-to-end and accessibility · done (PR)
 Done: branch feat/M8.4-e2e-a11y. Playwright e2e (log in, open, explain, Esc) with axe on every page in dark and light; shortcuts switch, field token, titles, loading status, reduced motion, unsaved-note guard, unique link names, stronger highlight, one selected style, neutral toasts. scripts/review-stack.ps1 hardened (tolerant -Down). tests/e2e/README.md. CI e2e job added to the proposal.
-Checks: lint ok, typecheck ok, build ok; Playwright 8 passed (6 unit + 2 e2e) against a fresh review stack.
+Checks: lint ok, typecheck ok, build ok; Playwright 8 passed (6 unit + 2 e2e: dark and light) against a fresh review stack. PR #18 review: axe had only checked light (Playwright default); dark is now emulated. Suggestions grid reflows on narrow screens.
 Decisions: D-047.
 Learning: questions in docs/EXPLAIN-BACK.md.
 Half-done: none. M8 complete apart from Anson's steps (M8.0 library picks, M8.1 CI job).

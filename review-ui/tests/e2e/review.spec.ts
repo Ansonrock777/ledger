@@ -4,7 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 /**
  * M8.4: log in, open a break, explain it, with an automatic accessibility check (axe, WCAG 2.2 AA)
  * on every page. Needs the throwaway stack (scripts/review-stack.ps1) and the UI (npm run dev).
- * Each run explains one open break, so a fresh stack allows 7 runs.
+ * Each run explains one open break, so a fresh stack allows 8 runs.
  */
 const STAFF = process.env.E2E_STAFF_USER ?? "staff";
 const PASSWORD = process.env.E2E_STAFF_PASSWORD ?? "e2e-staff-pw"; // test value of the throwaway stack
@@ -19,7 +19,9 @@ async function expectNoAxeViolations(page: Page, name: string) {
   expect(summary, `axe violations on ${name}`).toEqual([]);
 }
 
-test("log in, open a break, explain it", async ({ page }) => {
+test("log in, open a break, explain it (dark theme)", async ({ page }) => {
+  // Playwright defaults to light; this test checks the dark tokens, the next one the light ones.
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Ledger reconciliation" })).toBeVisible();
   await expectNoAxeViolations(page, "sign-in");

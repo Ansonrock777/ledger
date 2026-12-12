@@ -65,7 +65,7 @@ export function SuggestionsList() {
             {data.map((m, i) => (
               <li
                 key={m.id}
-                className="grid grid-cols-[9rem_1fr_7rem_11rem] items-center gap-x-4 border-b border-rule px-4 last:border-0"
+                className="grid grid-cols-1 gap-y-1 border-b border-rule px-4 py-3 last:border-0 md:grid-cols-[9rem_minmax(0,1fr)_7rem_11rem] md:items-center md:gap-x-4 md:py-0"
               >
                 <Link
                   ref={(el) => {
@@ -76,12 +76,12 @@ export function SuggestionsList() {
                 >
                   Suggestion #{m.id}
                 </Link>
-                <span className="font-mono text-sm">
+                <span className="font-mono text-sm break-all">
                   {m.line?.reference} <span className="text-ink-muted">vs</span>{" "}
                   {m.entries?.map((e) => e.bankReference).join(", ")}
                 </span>
                 <span className="text-sm text-ink-muted">{m.line?.valueDate && formatDate(m.line.valueDate)}</span>
-                <span className="num money-col py-3 pl-3">{formatPaise(m.line?.amountPaise ?? 0)}</span>
+                <span className="num md:money-col md:py-3 md:pl-3">{formatPaise(m.line?.amountPaise ?? 0)}</span>
               </li>
             ))}
           </ul>
