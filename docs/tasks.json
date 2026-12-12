@@ -625,9 +625,9 @@
         "90-minute AI-off review session offered"
       ],
       "tests": [],
-      "status": "todo",
+      "status": "done",
       "passes": false,
-      "notes": ""
+      "notes": "PR docs/M9.4-release-prep; D-051. passes=false: going public and the 90-minute AI-off review are Anson’s decisions."
     }
   ]
 }

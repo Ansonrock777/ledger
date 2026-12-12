@@ -76,10 +76,12 @@ if (-not $ready) { throw 'Database did not start in 60 s.' }
 # An empty working directory, so the app's optional .env import can never find the dev file.
 $work = New-Item -ItemType Directory -Force (Join-Path $root 'ledger-api\target\review-stack')
 $demoDir = Join-Path $work 'demo-data'
+# Run a COPY of the jar: Windows locks a running jar, and the next `mvnw verify` could not rebuild it.
+$runJar = Copy-Item $jar.FullName (Join-Path $work 'app.jar') -Force -PassThru
 $apiArgs = @(
     '-Duser.timezone=UTC',
     "-Djdk.net.unixdomain.tmpdir=$($work.FullName)",
-    '-jar', $jar.FullName,
+    '-jar', $runJar.FullName,
     '--server.port=8080',
     '--spring.profiles.active=demo',
     '--spring.datasource.url=jdbc:postgresql://localhost:5434/ledger',
