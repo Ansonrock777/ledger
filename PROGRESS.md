@@ -2,6 +2,10 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-12 · Session 9 · M9.2 merged
+Done: Anson said yes; PR #20 (container image + Compose app profile) merged after main was merged into it (log-file conflicts only, both sides kept). README quickstart and concept notes now point at `docker compose --profile app up`; M9.2 passes=true.
+Open questions for Anson: the remaining items in the M9.4 entry below.
+
 ## 2026-12-12 · Session 9 · Task M9.4 Demo and release prep · done (PR), passes=false (Anson's decisions)
 Done: branch docs/M9.4-release-prep-v2 (v1, PR #22, was closed: its history had test passwords on curl command lines, which the secrets scan flags; the clean branch avoids a force push). docs/demo-script.md (six beats, commands, backing tests), docs/resume-bullets.md (measured numbers with sources). Secrets scan (gitleaks v8.30.1, full history): 60 commits, no leaks found.
 Final checks: backend spotless:check ok, mvnw verify BUILD SUCCESS (surefire 185, failsafe 2, 0 failures); review-ui lint ok, typecheck ok, build ok, Playwright 8 passed (6 unit + 2 e2e with axe, dark and light) against a fresh review stack; gitleaks 60 commits no leaks. scripts/review-stack.ps1 now runs a copy of the jar (a running stack had locked target/*.jar and made verify fail at repackage).
