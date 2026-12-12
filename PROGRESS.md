@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-12 · Session 9 · Task M9.3 Docs · done (PR), passes=false (Anson's rewrite)
+Done: branch docs/M9.3-docs. README (quickstart, diagram, 8 tests, numbers, 100x, not building, did not build), docs/design.md (comparison with Square Books and Stripe Ledger from their published posts), docs/adr/0003-cached-balance-integrity-job.md, docs/concepts/ (37 drafts + index).
+Checks: documentation only; commands and file paths in the README checked against the repo.
+Decisions: D-050.
+Half-done: concepts need Anson's own words (BUILD-PROMPT 2.1).
+Next: M9.4 demo script, resume bullets, secrets scan, final checks.
+Open questions for Anson: rewrite docs/concepts/*.md in your own words when studying.
+
 ## 2026-12-12 · Session 9 · Task M9.1 Benchmark · done (PR)
 Done: branch feat/M9.1-benchmark. bench/transfers.js (k6: spread, hot, auth scenarios, 50 VUs, 60 s), bench/README.md (setup, method, results, analysis), raw summaries in bench/results/.
 Results (HP Victus 15, Ryzen 5 5600H): spread 103.3 transfers/s p95 705 ms; hot 96.0 deposits/s p95 1,018 ms (run 1 89.5/s with 4 unexplained client-side non-201s); auth 126.8 req/s p95 504 ms.
