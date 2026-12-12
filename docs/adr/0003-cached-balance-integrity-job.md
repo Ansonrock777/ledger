@@ -33,8 +33,9 @@ backwards per account, and entry numbers 1..n.
   as spread transfers (96 vs 103 per second) but with a 45 % worse p95 and 1.7 times worse p99.
   At larger scale: shard OUTSIDE into several accounts, or stop caching OUTSIDE's balance (it is the
   one account allowed to go negative, so it needs no overdraft check).
-- Correctness is proven continuously rather than assumed: T7 (random operations) and the
-  integrity tests show the job finds each kind of damage.
+- Correctness is proven continuously rather than assumed: T7 shows random operations keep the
+  books right; `IntegrityTest` shows the job catches each kind of damage (drifted balance, money
+  created, wrong `balance_after`, time going backwards, a gap in entry numbers).
 - The entry time is forced to never go backwards per account
   (`GREATEST(clock_timestamp(), previous created_at)`), so a server clock step cannot break the
   as-of balance queries or set off the integrity check (D-042).

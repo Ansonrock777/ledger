@@ -11,18 +11,21 @@ Asha sends Ravi ₹500 (50,000 paise): Asha −50000, Ravi +50000, total 0. Alwa
 
 Needs JDK 25, Docker Desktop and Node 22. Copy `.env.example` to `.env` and set your own passwords
 first (the demo logins come from `LEDGER_SEED_USER_PASSWORD` and `LEDGER_SEED_STAFF_PASSWORD`).
+Run the API and the UI in two terminals (the API keeps running in its terminal).
 
 ```powershell
 .\scripts\db-up.ps1                                                        # Postgres 18 in Docker
 cd ledger-api; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=demo"  # API on :8080, demo data
-cd review-ui; npm install; npm run dev                                      # review page on :3000
+cd review-ui; npm install; npm run dev        # second terminal, from the repo root: review page on :3000
 ```
 
 The `demo` profile books a generated scenario and writes its bank statement to
 `ledger-api/demo-data/seed-20261211/statement.csv`. Upload it (Swagger UI at
 http://localhost:8080/swagger-ui.html, `POST /statements`), run `POST /reconciliations`, then sign in
 to http://localhost:3000 as `staff` and work through the breaks. A throwaway stack with fixed test
-passwords that does all of this in one go: `.\scripts\review-stack.ps1` (see `review-ui/tests/e2e/README.md`).
+passwords that books, uploads and reconciles in one go: build the jar first
+(`cd ledger-api; .\mvnw.cmd verify`), then `.\scripts\review-stack.ps1`, then `npm run dev` in `review-ui`
+(see `review-ui/tests/e2e/README.md`).
 A container image and `docker compose --profile app up` are in pull request #20 (waiting for review).
 
 ## How it fits together
@@ -130,7 +133,8 @@ microservices, Kafka, Redis, a screen for sending money (Swagger is enough), pen
 ## Dev database (Postgres in Docker)
 
 Postgres listens on `localhost:5433`. Two roles: `ledger_owner` runs migrations and owns the tables;
-`ledger_app` is what the API uses: SELECT and INSERT everywhere, UPDATE only on the columns that may
-change (balances, decisions), never DELETE. `db/init/` runs only on the first start with an empty
+`ledger_app` is what the API uses: SELECT and INSERT on the app tables, UPDATE only on the cached
+balance and entry counter (`accounts`) and on the review-decision columns (`matches`,
+`match_entries.released`, `breaks`), never DELETE or TRUNCATE. `db/init/` runs only on the first start with an empty
 volume. Helpers: `scripts/db-up.ps1`, `db-down.ps1`, `db-psql.ps1 [-As app]`, `db-reset.ps1`
 (wipes data, asks you to type `wipe`).

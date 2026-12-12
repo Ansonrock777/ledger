@@ -1,8 +1,8 @@
 # Design: a ledger that cannot quietly be wrong
 
 This is a learning project: a single-currency (INR) double-entry ledger with bank-statement
-reconciliation. It is small, but every guarantee is enforced where it cannot be bypassed, and
-proved by a test. This page explains the shape, the trade-offs, and how it compares with two
+reconciliation. It is small, but every guarantee is enforced in the database, where application code
+cannot bypass it, and proved by a test. This page explains the shape, the trade-offs, and how it compares with two
 production ledgers that have published their designs.
 
 ## The shape
@@ -54,14 +54,14 @@ production ledgers that have published their designs.
 `books`, `journal_entries` and `book_entries`. Journal and book entries are append-only, mistakes are
 fixed with correcting entries, and every journal entry must balance to zero. Each book carries its
 current balance, the one mutable table, much like our `accounts` row, and book entries carry a
-per-book version, like our `entry_seq`. Differences: Books runs on Google Cloud Spanner and uses
+per-book version, like our `entries.seq` (with `accounts.entry_seq` as the counter). Differences: Books runs on Google Cloud Spanner and uses
 UUIDs to avoid write hotspots, where we use one Postgres and sequential ids (our OUTSIDE row is
 exactly the kind of hotspot Spanner designs avoid); the post does not describe idempotency or
 concurrency control, which are central here (idempotency keys, sorted row locks, the T1-T3 tests).
 
 **Stripe Ledger** ("Ledger: Stripe's system for tracking and validating money movement", stripe.dev,
-2024) is an immutable log of events moving balances between typed accounts, used mainly to
-*validate* money movement across many producer systems: its data quality platform checks that
+2024) is an immutable log of events moving balances between typed accounts. It is Stripe's system of
+record, and also used to *validate* money movement across many producer systems: its data quality platform checks that
 clearing accounts return to zero ("clearing"), that events arrive on time and that nothing is
 missing, at about 5 billion events a day. Our reconciliation is a small version of the same idea:
 the bank statement is the outside system, and breaks are the "not cleared" items, each needing a
