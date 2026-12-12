@@ -69,7 +69,17 @@ export function toneOfStatus(status: string | undefined): Tone {
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden className={clsx("block animate-pulse bg-rule/60", className)} />;
+  return <span aria-hidden className={clsx("block bg-rule/60 motion-safe:animate-pulse", className)} />;
+}
+
+/** Says "loading" to screen readers while the skeleton shows it to the eye. */
+export function Loading({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="status">
+      <span className="sr-only">{label}</span>
+      {children}
+    </div>
+  );
 }
 
 /** The error state every screen shares: what failed, and a way to try again. */

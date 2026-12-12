@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { UnauthorizedError } from "@/api/client";
 import { AuthProvider } from "@/lib/auth";
+import { ShortcutsProvider } from "@/lib/shortcuts";
 
 export function Providers({ children }: { children: ReactNode }) {
   // One client per browser tab; data is re-fetched after every action (M8.3).
@@ -22,7 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          {children}
+          <ShortcutsProvider>{children}</ShortcutsProvider>
           <ThemedToaster />
         </AuthProvider>
       </QueryClientProvider>

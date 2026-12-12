@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useDecideMatch, useMatch, useSuggestions } from "@/api/queries";
 import { BankLineCard, EntryCard } from "@/components/Compare";
-import { Badge, Button, ErrorState, Skeleton, toneOfStatus } from "@/components/ui";
+import { Badge, Button, ErrorState, Loading, Skeleton, toneOfStatus } from "@/components/ui";
+import { useShortcuts } from "@/lib/shortcuts";
 import { formatDate, humanize, ruleLabel } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
 import { formatPaise } from "@/lib/money";
@@ -16,10 +17,11 @@ export function SuggestionsList() {
   const { data, isPending, isError, error, refetch } = useSuggestions();
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const count = data?.length ?? 0;
+  const shortcuts = useShortcuts();
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!shortcuts.enabled || isTyping(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key !== "j" && event.key !== "k") return;
       event.preventDefault();
       const current = links.current.findIndex((l) => l === document.activeElement);
@@ -28,10 +30,11 @@ export function SuggestionsList() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [count]);
+  }, [count, shortcuts.enabled]);
 
   return (
     <section aria-labelledby="suggestions-heading">
+      <title>Suggestions · Ledger reconciliation</title>
       <h1 id="suggestions-heading" className="text-xl font-semibold">
         Suggestions
       </h1>
@@ -46,13 +49,13 @@ export function SuggestionsList() {
           </div>
         )}
         {isPending && (
-          <ul aria-label="Loading suggestions">
+          <Loading label="Loading suggestions">
             {Array.from({ length: 3 }, (_, i) => (
-              <li key={i} className="border-b border-rule p-4 last:border-0">
+              <div key={i} className="border-b border-rule p-4 last:border-0">
                 <Skeleton className="h-4 w-2/3" />
-              </li>
+              </div>
             ))}
-          </ul>
+          </Loading>
         )}
         {data && data.length === 0 && (
           <p className="px-4 py-12 text-center text-ink-muted">No suggestions waiting for a decision.</p>
@@ -60,7 +63,10 @@ export function SuggestionsList() {
         {data && data.length > 0 && (
           <ul>
             {data.map((m, i) => (
-              <li key={m.id} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-rule px-4 py-3 last:border-0">
+              <li
+                key={m.id}
+                className="grid grid-cols-1 gap-y-1 border-b border-rule px-4 py-3 last:border-0 md:grid-cols-[9rem_minmax(0,1fr)_7rem_11rem] md:items-center md:gap-x-4 md:py-0"
+              >
                 <Link
                   ref={(el) => {
                     links.current[i] = el;
@@ -70,12 +76,12 @@ export function SuggestionsList() {
                 >
                   Suggestion #{m.id}
                 </Link>
-                <span className="font-mono text-sm">
+                <span className="font-mono text-sm break-all">
                   {m.line?.reference} <span className="text-ink-muted">vs</span>{" "}
                   {m.entries?.map((e) => e.bankReference).join(", ")}
                 </span>
                 <span className="text-sm text-ink-muted">{m.line?.valueDate && formatDate(m.line.valueDate)}</span>
-                <span className="num money-col ml-auto pl-3">{formatPaise(m.line?.amountPaise ?? 0)}</span>
+                <span className="num md:money-col md:py-3 md:pl-3">{formatPaise(m.line?.amountPaise ?? 0)}</span>
               </li>
             ))}
           </ul>
@@ -111,15 +117,18 @@ export function MatchDetailView({ id }: { id: number }) {
   if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
   if (isPending) {
     return (
-      <div aria-busy="true" aria-label="Loading suggestion" className="grid gap-4 md:grid-cols-2">
-        <Skeleton className="h-56" />
-        <Skeleton className="h-56" />
-      </div>
+      <Loading label="Loading suggestion">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Skeleton className="h-56" />
+          <Skeleton className="h-56" />
+        </div>
+      </Loading>
     );
   }
 
   return (
     <article aria-labelledby="match-heading">
+      <title>{`Suggestion #${data.id} · Ledger reconciliation`}</title>
       <Link href="/suggestions" className="text-sm text-ink-muted [@media(hover:hover)]:hover:text-ink">
         Back to suggestions <kbd className="font-mono">Esc</kbd>
       </Link>

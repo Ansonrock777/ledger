@@ -556,9 +556,9 @@
         "Design-taste and accessibility reviews run and findings fixed"
       ],
       "tests": [],
-      "status": "todo",
-      "passes": false,
-      "notes": "No send-money screen unless everything else is done."
+      "status": "done",
+      "passes": true,
+      "notes": "PR feat/M8.4-e2e-a11y; D-047. Runs locally against scripts/review-stack.ps1; CI job only proposed (docs/proposals/ci-frontend.md)."
     },
     {
       "id": "M9.1",

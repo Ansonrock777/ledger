@@ -472,3 +472,19 @@ change task with AI off.
 5. Why do the detail pages need `<Suspense>` in Next 16?
    <details><summary>Answer</summary>With Cache Components, reading the URL is request-time data; Next prerenders the
    static shell and streams the part that needs the URL, which must sit inside a Suspense boundary.</details>
+
+## M8.4 End-to-end and accessibility
+
+1. What does the axe check catch, and what can it never catch?
+   <details><summary>Answer</summary>Machine-checkable rules: contrast, missing labels, bad ARIA, duplicate ids.
+   It cannot tell whether a label makes sense, whether the keyboard order is logical, or whether a screen
+   reader user understands the page; that needs a person.</details>
+2. Why can single-key shortcuts like `j` be an accessibility problem, and how is it solved here?
+   <details><summary>Answer</summary>Speech-input users say words; a stray "j" in a dictated phrase moves the
+   selection (WCAG 2.1.4). The header switch turns them off; Ctrl/Alt/Meta combinations are always ignored.</details>
+3. The toast first failed axe with a contrast of 2.5:1. Was the design wrong?
+   <details><summary>Answer</summary>Partly: Sonner's rich colours (green on light green) were weak, so they were
+   removed. The remaining failure was the toast measured mid fade-in; the test now waits for opacity 1.</details>
+4. Why does the e2e test need a fresh stack after 8 runs?
+   <details><summary>Answer</summary>Each run explains one open break and history is append-only: nothing can be
+   "un-explained". A new throwaway database brings back the 8 planted breaks.</details>
