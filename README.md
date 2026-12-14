@@ -116,8 +116,8 @@ microservices, Kafka, Redis, a screen for sending money (Swagger is enough), pen
 
 - **Many bank lines to one entry.** Grouping works one way only (one bank line, several entries).
   Next to add.
-- **CI for the UI.** The frontend and end-to-end jobs are written as a proposal
-  (`docs/proposals/ci-frontend.md`) and not yet switched on.
+- **End-to-end test in CI.** CI lints, type-checks, builds and unit-tests the UI. The browser
+  end-to-end job is only a proposal (`docs/proposals/ci-frontend.md`), not switched on.
 - **Throughput beyond one laptop.** The numbers above are from one machine running everything;
   no tuning was done to inflate them.
 - **Statement formats.** One CSV format only, no bank-specific parsers.
