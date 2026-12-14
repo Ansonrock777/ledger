@@ -116,7 +116,8 @@ class ReviewApiTest {
         explain(breakId, "Bank fee reversal, agreed with the bank on the phone.")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("EXPLAINED"))
-                .andExpect(jsonPath("$.note").value("Bank fee reversal, agreed with the bank on the phone."));
+                .andExpect(jsonPath("$.note").value("Bank fee reversal, agreed with the bank on the phone."))
+                .andExpect(jsonPath("$.explainedByName").isString());
         explain(breakId, "again").andExpect(status().isConflict());
         assertThat(meters.get("breaks_open").gauge().value()).isEqualTo(openBefore - 1);
         assertThat(auditRows("EXPLAIN_BREAK", breakId)).isEqualTo(1);
@@ -177,6 +178,40 @@ class ReviewApiTest {
                         .with(fixtures.asStaff()))
                 .andExpect(status().isOk());
         assertThat(breakStatus(breakId)).isEqualTo("EXPLAINED");
+    }
+
+    @Test
+    void anAmbiguousGroupShowsTheEntriesItCouldNotChooseBetween() throws Exception {
+        // Large parts, so they sort ahead of other tests' leftovers in the candidate list.
+        long part = 4 * bigOddAmount();
+        String tag = tag();
+        long[] parts = {part + 1, part, part + 3, part - 2}; // two different pairs add up to the line
+        long[] entries = new long[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            long deposit = fixtures.bankMove("DEPOSIT", fixtures.newUserAccount(), parts[i], "P" + i + "-" + tag);
+            entries[i] = fixtures.outsideEntryOf(deposit);
+        }
+        reconcile(upload(tag, line(tag + "-L1", 2 * part + 1, "BULK-" + tag)));
+        // The engine only weighs 20 candidates and other tests' deposits share this database, so it
+        // may call this line MISSING_IN_LEDGER. Its grouping is tested in MatchingStepsTest; here the
+        // break is filed as ambiguous to check what the reviewer is shown.
+        long breakId = jdbc.sql("""
+                        INSERT INTO breaks (run_id, type, statement_line_id)
+                        SELECT run_id, 'AMBIGUOUS_GROUP', statement_line_id FROM breaks WHERE id = :id
+                        ON CONFLICT DO NOTHING RETURNING id
+                        """)
+                .param("id", breakOfLine(tag + "-L1"))
+                .query(Long.class)
+                .optional()
+                .orElseGet(() -> breakOfLine(tag + "-L1"));
+
+        var response = mvc.perform(get("/breaks/%d".formatted(breakId)).with(fixtures.asStaff()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.breakInfo.type").value("AMBIGUOUS_GROUP"));
+        for (long entry : entries) {
+            response.andExpect(jsonPath("$.candidateEntries[?(@.id == %d)]".formatted(entry))
+                    .isNotEmpty());
+        }
     }
 
     @Test

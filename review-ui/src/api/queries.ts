@@ -12,7 +12,9 @@ export type BookEntryView = components["schemas"]["BookEntryView"];
 
 /** openapi-fetch returns { data, error }; turn an error into a thrown Error for TanStack Query. */
 async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
-  const { data, error, response } = await call;
+  const { data, error, response } = await call.catch(() => {
+    throw new Error("Cannot reach the Ledger API. Check that it is running, then try again.");
+  });
   if (error !== undefined || data === undefined) {
     if (response.status === 401) throw new UnauthorizedError("Your session ended. Sign in again.");
     throw new Error(problemMessage(error));
@@ -62,7 +64,8 @@ export function useExplainBreak(id: number) {
   return useMutation({
     mutationFn: (note: string) =>
       unwrap(api.POST("/breaks/{id}/explain", { params: { path: { id } }, body: { note } })),
-    onSuccess: invalidate,
+    // Also after a failure: "already decided" means this screen is out of date.
+    onSettled: invalidate,
   });
 }
 
@@ -75,6 +78,7 @@ export function useDecideMatch(id: number) {
           ? api.POST("/matches/{id}/confirm", { params: { path: { id } } })
           : api.POST("/matches/{id}/reject", { params: { path: { id } } }),
       ),
-    onSuccess: invalidate,
+    // Also after a failure: "already decided" means this screen is out of date.
+    onSettled: invalidate,
   });
 }

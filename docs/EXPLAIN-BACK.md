@@ -523,3 +523,7 @@ change task with AI off.
    <details><summary>Answer</summary>Plain depends_on only waits for the container to START; the healthcheck waits until
    Postgres accepts connections (after its init scripts), so Flyway does not fail on the first start.</details>
 
+## Review screen fixes (M8 follow-up)
+1. Why did the tab title go generic after moving between screens, and why does setting `document.title` fix it?
+2. Why should the screen refetch after a failed decision, not only after a successful one?
+3. Break/change: remove the `:group` clause in `candidateEntries`. Which test fails, and what does the reviewer see?
