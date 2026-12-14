@@ -227,10 +227,13 @@ class ReviewRepository {
                                 AND e.created_at >= (CAST(:from AS date)::timestamp AT TIME ZONE 'Asia/Kolkata')
                                 AND e.created_at < ((CAST(:to AS date) + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'))
                                OR (:ref <> '' AND upper(regexp_replace(t.bank_reference, '[^[:alnum:]]', '', 'g')) = :ref))
-                        ORDER BY abs(e.amount) DESC, e.id LIMIT 20
+                        ORDER BY abs((e.created_at AT TIME ZONE 'Asia/Kolkata')::date - CAST(:date AS date)),
+                                 abs(e.amount) DESC, e.id
+                        LIMIT 20
                         """)
                 .param("amount", line.amountPaise())
                 .param("group", group)
+                .param("date", line.valueDate())
                 .param("from", line.valueDate().minusDays(windowDays))
                 .param("to", line.valueDate().plusDays(windowDays))
                 .param(

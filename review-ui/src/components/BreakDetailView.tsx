@@ -122,6 +122,9 @@ export function BreakDetailView({ id }: { id: number }) {
               Nothing unmatched in the ledger looks like this line.
             </section>
           )}
+          {!b.entry && candidates.length === 20 && (
+            <p className="text-sm text-ink-muted">Showing the first 20 possible entries only.</p>
+          )}
           {!b.entry &&
             candidates.map((c) => <EntryCard key={c.id} entry={c} line={b.line} title="Possible ledger entry" />)}
         </div>

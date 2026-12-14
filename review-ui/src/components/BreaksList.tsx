@@ -118,7 +118,7 @@ export function BreaksList() {
         <p className="mt-4 text-sm text-ink-muted">Showing the newest 200 breaks only.</p>
       )}
 
-      {isError ? (
+      {isError && !data ? (
         <div className="mt-6">
           <ErrorState message={error.message} onRetry={() => refetch()} />
         </div>
