@@ -116,7 +116,8 @@ class ReviewApiTest {
         explain(breakId, "Bank fee reversal, agreed with the bank on the phone.")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("EXPLAINED"))
-                .andExpect(jsonPath("$.note").value("Bank fee reversal, agreed with the bank on the phone."));
+                .andExpect(jsonPath("$.note").value("Bank fee reversal, agreed with the bank on the phone."))
+                .andExpect(jsonPath("$.explainedByName").isString());
         explain(breakId, "again").andExpect(status().isConflict());
         assertThat(meters.get("breaks_open").gauge().value()).isEqualTo(openBefore - 1);
         assertThat(auditRows("EXPLAIN_BREAK", breakId)).isEqualTo(1);
@@ -177,6 +178,44 @@ class ReviewApiTest {
                         .with(fixtures.asStaff()))
                 .andExpect(status().isOk());
         assertThat(breakStatus(breakId)).isEqualTo("EXPLAINED");
+    }
+
+    @Test
+    void anAmbiguousGroupShowsTheEntriesItCouldNotChooseBetween() throws Exception {
+        // Large parts, so they sort ahead of other tests' leftovers in the candidate list.
+        long part = 4 * bigOddAmount();
+        String tag = tag();
+        // Reconcile before anything is booked, so the engine never sees the parts (it weighs only 20
+        // and this database is shared); its grouping is tested in MatchingStepsTest.
+        reconcile(upload(tag, line(tag + "-L1", 2 * part + 1, "BULK-" + tag)));
+        long missing = breakOfLine(tag + "-L1");
+        long[] parts = {part + 1, part, part + 3, part - 2};
+        long[] entries = new long[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            long deposit = fixtures.bankMove("DEPOSIT", fixtures.newUserAccount(), parts[i], "P" + i + "-" + tag);
+            entries[i] = fixtures.outsideEntryOf(deposit);
+        }
+        // Neither of these can be a part: one is larger than the line, one goes the other way.
+        long account = fixtures.newUserAccount();
+        long larger = fixtures.outsideEntryOf(fixtures.bankMove("DEPOSIT", account, 3 * part, "BIG-" + tag));
+        long out = fixtures.outsideEntryOf(fixtures.bankMove("WITHDRAWAL", account, part, "OUT-" + tag));
+        long ambiguous = jdbc.sql("""
+                        INSERT INTO breaks (run_id, type, statement_line_id)
+                        SELECT run_id, 'AMBIGUOUS_GROUP', statement_line_id FROM breaks WHERE id = :id
+                        RETURNING id
+                        """).param("id", missing).query(Long.class).single();
+
+        var group = mvc.perform(get("/breaks/%d".formatted(ambiguous)).with(fixtures.asStaff()))
+                .andExpect(status().isOk());
+        var single = mvc.perform(get("/breaks/%d".formatted(missing)).with(fixtures.asStaff()))
+                .andExpect(status().isOk());
+        String candidate = "$.candidateEntries[?(@.id == %d)]";
+        for (long entry : entries) {
+            group.andExpect(jsonPath(candidate.formatted(entry)).isNotEmpty());
+            single.andExpect(jsonPath(candidate.formatted(entry)).isEmpty());
+        }
+        group.andExpect(jsonPath(candidate.formatted(larger)).isEmpty())
+                .andExpect(jsonPath(candidate.formatted(out)).isEmpty());
     }
 
     @Test

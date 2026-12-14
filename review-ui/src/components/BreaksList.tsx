@@ -9,6 +9,7 @@ import { Badge, Button, ErrorState, Skeleton, toneOfStatus } from "@/components/
 import { useShortcuts } from "@/lib/shortcuts";
 import { formatDate, humanize, kolkataDay } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
+import { useTitle } from "@/lib/title";
 import { formatPaise } from "@/lib/money";
 
 const TYPES = ["MISSING_IN_LEDGER", "MISSING_AT_BANK", "AMOUNT_MISMATCH", "DUPLICATE_BANK_LINE", "AMBIGUOUS_GROUP"];
@@ -36,6 +37,7 @@ export function BreaksList() {
   const [status, setStatus] = useState<string | undefined>("OPEN");
   const [type, setType] = useState<string | undefined>(undefined);
   const { data, isPending, isError, error, refetch } = useBreaks(status, type);
+  useTitle("Breaks");
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const shortcuts = useShortcuts();
 
@@ -65,7 +67,6 @@ export function BreaksList() {
 
   return (
     <section aria-labelledby="breaks-heading">
-      <title>Breaks · Ledger reconciliation</title>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 id="breaks-heading" className="text-xl font-semibold">
@@ -113,7 +114,11 @@ export function BreaksList() {
         ))}
       </div>
 
-      {isError ? (
+      {rows.length === 200 && (
+        <p className="mt-4 text-sm text-ink-muted">Showing the newest 200 breaks only.</p>
+      )}
+
+      {isError && !data ? (
         <div className="mt-6">
           <ErrorState message={error.message} onRetry={() => refetch()} />
         </div>

@@ -3,12 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { useTitle } from "@/lib/title";
 
 /** Staff sign-in. The password goes to memory only (see api/client.ts), never to storage. */
 export function SignIn() {
   const { signIn } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useTitle("Sign in");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -24,7 +26,6 @@ export function SignIn() {
         onSubmit={submit}
         className="w-full max-w-sm border border-rule bg-surface p-8"
       >
-        <title>Sign in · Ledger reconciliation</title>
         <h1 className="text-xl font-semibold">Ledger reconciliation</h1>
         <p className="mt-1 text-sm text-ink-muted">Sign in with your staff account.</p>
 

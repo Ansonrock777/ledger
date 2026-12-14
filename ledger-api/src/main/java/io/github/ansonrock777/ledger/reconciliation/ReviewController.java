@@ -117,8 +117,12 @@ class ReviewController {
     BreakDetail breakDetail(@PathVariable long id) {
         BreakView b =
                 review.breakView(id).orElseThrow(() -> ApiProblem.notFound("Break %d does not exist.".formatted(id)));
-        List<BookEntryView> candidates =
-                b.line() == null ? List.of() : review.candidateEntries(b.line(), Settings.DEFAULTS.dateWindowDays());
+        List<BookEntryView> candidates = b.line() == null
+                ? List.of()
+                : review.candidateEntries(
+                        b.line(),
+                        Settings.DEFAULTS.dateWindowDays(),
+                        b.type().equals(BreakType.AMBIGUOUS_GROUP.name()));
         return new BreakDetail(b, candidates);
     }
 

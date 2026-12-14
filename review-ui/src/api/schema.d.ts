@@ -455,6 +455,7 @@ export interface components {
             note?: string;
             /** Format: int64 */
             explainedBy?: number;
+            explainedByName?: string;
             /** Format: date-time */
             explainedAt?: string;
             /** Format: date-time */

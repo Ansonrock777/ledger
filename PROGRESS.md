@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-14 · Session 10 · Review screens click-test and fixes · done (PR)
+Done: branch fix/review-screen-bugs. Clicked through sign-in, breaks, break detail, suggestions, match detail; fixed ambiguous-group candidates, stale screen after 409, generic tab title, "By user 3", plus three small error-state gaps.
+Checks: mvnw verify ok (186 + 2 tests), lint ok, typecheck ok, build ok, unit 6 passed, e2e 2 passed (throwaway stack).
+Decisions: D-053.
+Half-done: none.
+Next: nothing planned.
+Open questions for Anson: the end-to-end CI job proposal still waits for a yes.
+
 ## 2026-12-14 · Session 10 · Task M8.1 Frontend CI job · done (PR)
 Done: branch chore/M8.1-frontend-ci. `frontend` job added to CI (lint, types, build, unit); M8.1 passes=true; proposal updated.
 Checks: npm ci ok (0 vulnerabilities), lint ok, typecheck ok, build ok, unit tests 6 passed.

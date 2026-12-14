@@ -57,6 +57,7 @@ class ReviewRepository {
             BookEntryView entry,
             String note,
             Long explainedBy,
+            String explainedByName,
             Instant explainedAt,
             Instant createdAt) {}
 
@@ -174,12 +175,14 @@ class ReviewRepository {
                 Long entryId,
                 String note,
                 Long by,
+                String byName,
                 Instant at,
                 Instant createdAt) {}
         return jdbc.sql("""
-                        SELECT id, run_id, type, status, statement_line_id, entry_id, note, explained_by,
-                               explained_at, created_at
-                        FROM breaks WHERE id = :id
+                        SELECT b.id, b.run_id, b.type, b.status, b.statement_line_id, b.entry_id, b.note,
+                               b.explained_by, u.username AS explained_by_name, b.explained_at, b.created_at
+                        FROM breaks b LEFT JOIN users u ON u.id = b.explained_by
+                        WHERE b.id = :id
                         """)
                 .param("id", id)
                 .query((rs, n) -> new Row(
@@ -191,6 +194,7 @@ class ReviewRepository {
                         (Long) rs.getObject("entry_id"),
                         rs.getString("note"),
                         (Long) rs.getObject("explained_by"),
+                        rs.getString("explained_by_name"),
                         rs.getObject("explained_at") == null ? null : instant(rs, "explained_at"),
                         instant(rs, "created_at")))
                 .optional()
@@ -203,26 +207,33 @@ class ReviewRepository {
                         r.entryId() == null ? null : entry(r.entryId()),
                         r.note(),
                         r.by(),
+                        r.byName(),
                         r.at(),
                         r.createdAt()));
     }
 
     /**
      * Unmatched OUTSIDE entries that could belong to this line: same amount within the window, or
-     * the same reference letters and digits. A hint for the reviewer, nothing is decided here.
+     * the same reference letters and digits; for an ambiguous group also the smaller entries in the
+     * same direction, the possible parts. A hint for the reviewer, nothing is decided here.
      */
-    List<BookEntryView> candidateEntries(BankLineView line, int windowDays) {
+    List<BookEntryView> candidateEntries(BankLineView line, int windowDays, boolean group) {
         return jdbc.sql(ENTRY_SQL + """
                         JOIN accounts a ON a.id = e.account_id AND a.type = 'OUTSIDE'
                         WHERE t.kind IN ('DEPOSIT', 'WITHDRAWAL')
                           AND NOT EXISTS (SELECT 1 FROM match_entries me WHERE me.entry_id = e.id AND NOT me.released)
-                          AND ((-e.amount = :amount
+                          AND (((-e.amount = :amount
+                                     OR (:group AND (-e.amount > 0) = (:amount > 0) AND abs(e.amount) < abs(:amount)))
                                 AND e.created_at >= (CAST(:from AS date)::timestamp AT TIME ZONE 'Asia/Kolkata')
                                 AND e.created_at < ((CAST(:to AS date) + 1)::timestamp AT TIME ZONE 'Asia/Kolkata'))
                                OR (:ref <> '' AND upper(regexp_replace(t.bank_reference, '[^[:alnum:]]', '', 'g')) = :ref))
-                        ORDER BY e.id LIMIT 20
+                        ORDER BY abs((e.created_at AT TIME ZONE 'Asia/Kolkata')::date - CAST(:date AS date)),
+                                 abs(e.amount) DESC, e.id
+                        LIMIT 20
                         """)
                 .param("amount", line.amountPaise())
+                .param("group", group)
+                .param("date", line.valueDate())
                 .param("from", line.valueDate().minusDays(windowDays))
                 .param("to", line.valueDate().plusDays(windowDays))
                 .param(

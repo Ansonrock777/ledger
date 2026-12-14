@@ -935,6 +935,9 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "explainedByName" : {
+            "type" : "string"
+          },
           "explainedAt" : {
             "type" : "string",
             "format" : "date-time"

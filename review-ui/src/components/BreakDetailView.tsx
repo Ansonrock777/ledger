@@ -10,6 +10,7 @@ import { Badge, Button, ErrorState, Loading, Skeleton, toneOfStatus } from "@/co
 import { useShortcuts } from "@/lib/shortcuts";
 import { formatMoment, humanize } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
+import { useTitle } from "@/lib/title";
 
 const MEANING: Record<string, string> = {
   MISSING_IN_LEDGER: "The bank shows this money, but nothing in the ledger matches it.",
@@ -48,6 +49,8 @@ export function BreakDetailView({ id }: { id: number }) {
   const router = useRouter();
   const { data, isPending, isError, error, refetch } = useBreak(id);
   const explain = useExplainBreak(id);
+  const breakType = data?.breakInfo?.type;
+  useTitle(breakType ? `Break #${id}, ${humanize(breakType)}` : `Break #${id}`);
   const note = useRef<HTMLTextAreaElement>(null);
   const [noteError, setNoteError] = useState<string | null>(null);
   useDetailKeys(
@@ -73,7 +76,8 @@ export function BreakDetailView({ id }: { id: number }) {
     }
   }
 
-  if (isError) {
+  // Keep the page (and a half-written note) if only a background refetch failed.
+  if (isError && !data) {
     return <ErrorState message={error.message} onRetry={() => refetch()} />;
   }
   if (isPending) {
@@ -92,7 +96,6 @@ export function BreakDetailView({ id }: { id: number }) {
   const candidates = data.candidateEntries ?? [];
   return (
     <article aria-labelledby="break-heading">
-      <title>{`Break #${b.id}, ${humanize(b.type ?? "")} · Ledger reconciliation`}</title>
       <Link href="/" className="text-sm text-ink-muted [@media(hover:hover)]:hover:text-ink">
         Back to breaks <kbd className="font-mono">Esc</kbd>
       </Link>
@@ -119,6 +122,9 @@ export function BreakDetailView({ id }: { id: number }) {
               Nothing unmatched in the ledger looks like this line.
             </section>
           )}
+          {!b.entry && candidates.length === 20 && (
+            <p className="text-sm text-ink-muted">Showing the first 20 possible entries only.</p>
+          )}
           {!b.entry &&
             candidates.map((c) => <EntryCard key={c.id} entry={c} line={b.line} title="Possible ledger entry" />)}
         </div>
@@ -133,7 +139,7 @@ export function BreakDetailView({ id }: { id: number }) {
             {/* Rendered as text, never as HTML. */}
             <p className="whitespace-pre-wrap">{b.note}</p>
             <p className="mt-2 text-sm text-ink-muted">
-              By user {b.explainedBy}
+              By {b.explainedByName}
               {b.explainedAt && `, ${formatMoment(b.explainedAt)}`}
             </p>
           </div>

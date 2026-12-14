@@ -11,10 +11,12 @@ import { useShortcuts } from "@/lib/shortcuts";
 import { formatDate, humanize, ruleLabel } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
 import { formatPaise } from "@/lib/money";
+import { useTitle } from "@/lib/title";
 
 /** Likely typos the engine would not decide alone: a person confirms or rejects each one. */
 export function SuggestionsList() {
   const { data, isPending, isError, error, refetch } = useSuggestions();
+  useTitle("Suggestions");
   const links = useRef<(HTMLAnchorElement | null)[]>([]);
   const count = data?.length ?? 0;
   const shortcuts = useShortcuts();
@@ -34,7 +36,6 @@ export function SuggestionsList() {
 
   return (
     <section aria-labelledby="suggestions-heading">
-      <title>Suggestions · Ledger reconciliation</title>
       <h1 id="suggestions-heading" className="text-xl font-semibold">
         Suggestions
       </h1>
@@ -94,6 +95,7 @@ export function SuggestionsList() {
 export function MatchDetailView({ id }: { id: number }) {
   const router = useRouter();
   const { data, isPending, isError, error, refetch } = useMatch(id);
+  useTitle(`Suggestion #${id}`);
   const decide = useDecideMatch(id);
 
   useEffect(() => {
@@ -114,7 +116,7 @@ export function MatchDetailView({ id }: { id: number }) {
     }
   }
 
-  if (isError) return <ErrorState message={error.message} onRetry={() => refetch()} />;
+  if (isError && !data) return <ErrorState message={error.message} onRetry={() => refetch()} />;
   if (isPending) {
     return (
       <Loading label="Loading suggestion">
@@ -128,7 +130,6 @@ export function MatchDetailView({ id }: { id: number }) {
 
   return (
     <article aria-labelledby="match-heading">
-      <title>{`Suggestion #${data.id} · Ledger reconciliation`}</title>
       <Link href="/suggestions" className="text-sm text-ink-muted [@media(hover:hover)]:hover:text-ink">
         Back to suggestions <kbd className="font-mono">Esc</kbd>
       </Link>
