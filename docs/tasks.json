@@ -507,8 +507,8 @@
       ],
       "tests": [],
       "status": "done",
-      "passes": false,
-      "notes": "PR feat/M8.0-M8.1-ui-scaffold; D-044, D-045. passes=false only for the CI frontend job: proposal in docs/proposals/ci-frontend.md waits for Anson (CI changes need his yes)."
+      "passes": true,
+      "notes": "PR feat/M8.0-M8.1-ui-scaffold; D-044, D-045. CI frontend job added with Anson's yes (D-052); the end-to-end job is still only proposed."
     },
     {
       "id": "M8.2",

@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-14 · Session 10 · Task M8.1 Frontend CI job · done (PR)
+Done: branch chore/M8.1-frontend-ci. `frontend` job added to CI (lint, types, build, unit); M8.1 passes=true; proposal updated.
+Checks: npm ci ok (0 vulnerabilities), lint ok, typecheck ok, build ok, unit tests 6 passed.
+Decisions: D-052.
+Half-done: none.
+Next: click-test of the review screens.
+Open questions for Anson: the end-to-end CI job in docs/proposals/ci-frontend.md is still waiting for a yes.
+
 ## 2026-12-12 · Session 9 · M9.2 merged
 Done: Anson said yes; PR #20 (container image + Compose app profile) merged after main was merged into it (log-file conflicts only, both sides kept). README quickstart and concept notes now point at `docker compose --profile app up`; M9.2 passes=true.
 Open questions for Anson: the remaining items in the M9.4 entry below.

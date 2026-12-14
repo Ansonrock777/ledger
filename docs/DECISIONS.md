@@ -258,3 +258,7 @@ Decision: (1) `docs/demo-script.md`: the six beats of the 3-minute video (same r
 Why: BUILD-PROMPT M9.4.
 Rejected: estimated or rounded-up numbers in the bullets.  ADR: none.  Decided by: Claude; going public: Anson.
 
+## D-052 (2026-12-14, task M8.1) Frontend job in CI
+Decision: add the `frontend` job from `docs/proposals/ci-frontend.md` to `ci.yml` (npm ci, lint, typecheck, build, unit tests on Node 22), with `actions/checkout@v7` and `actions/setup-node@v7` (latest majors, matching the backend job's style). The end-to-end job stays proposed and off.
+Why: BUILD-PROMPT M8.1 asks for CI frontend jobs; 7.3 asks for Anson's yes, given 2026-12-14.
+Rejected: adding the end-to-end job too (not approved; needs a bash stack script and a browser download).  ADR: none.  Decided by: Anson.
