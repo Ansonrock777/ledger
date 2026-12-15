@@ -12,12 +12,16 @@ app_pw=e2e-app-pw
 staff_pw=e2e-staff-pw
 image=$(grep -oE 'postgres:[0-9]\S*' docker-compose.yml | head -1)
 
-docker run -d --rm --name "$container" -p 5434:5432 \
+docker run -d --name "$container" -p 5434:5432 \
   -e POSTGRES_USER=ledger_owner -e "POSTGRES_PASSWORD=$owner_pw" -e POSTGRES_DB=ledger \
   -e "LEDGER_APP_PASSWORD=$app_pw" -v "$PWD/db/init:/docker-entrypoint-initdb.d:ro" "$image" >/dev/null
 
 # The init scripts run on a socket-only server first; -h waits for the real one on TCP.
-timeout 60 bash -c "until docker exec $container pg_isready -q -h 127.0.0.1 -U ledger_owner; do sleep 1; done"
+if ! timeout 60 bash -c "until docker exec $container pg_isready -q -h 127.0.0.1 -U ledger_owner; do sleep 1; done"; then
+  echo "The database did not start in 60 s:"
+  docker logs "$container"
+  exit 1
+fi
 
 # An empty working directory, so the app's optional .env import can never find the dev file.
 work=ledger-api/target/review-stack

@@ -78,8 +78,8 @@ class ReconciliationRaceTest {
         String tag = tag();
         fixtures.bankMove("DEPOSIT", fixtures.newUserAccount(), 123_400, "RACE-" + tag);
         upload(
-                HEADER + tag + "-1," + today() + ",123400,RACE-" + tag + ",\n" + tag + "-2," + today() + ",777,LOST-"
-                        + tag + ",\n",
+                HEADER + tag + "-1," + today() + ",123400,RACE-" + tag + ",\n" + tag + "-2," + today()
+                        + ",60000001,LOST-" + tag + ",\n",
                 fixtures.asStaff());
         long statement = jdbc.sql("SELECT statement_id FROM statement_lines WHERE bank_line_id = :b")
                 .param("b", tag + "-1")
@@ -102,7 +102,7 @@ class ReconciliationRaceTest {
         fixtures.bankMove("DEPOSIT", fixtures.newUserAccount(), amount, "INV-" + tag + "-1023");
         upload(
                 HEADER + tag + "-1," + today() + "," + amount + ",INV-" + tag + "-1032,\n" + tag + "-2," + today()
-                        + ",779,LOST-" + tag + ",\n",
+                        + ",60000003,LOST-" + tag + ",\n",
                 fixtures.asStaff());
         long statement = jdbc.sql("SELECT statement_id FROM statement_lines WHERE bank_line_id = :b")
                 .param("b", tag + "-1")

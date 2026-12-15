@@ -1,6 +1,8 @@
 package io.github.ansonrock777.ledger.transfer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -70,6 +72,21 @@ class LockTimeoutTest {
 
         transfer(asha, ravi, key).andExpect(status().isCreated()); // same key, lock gone
         assertThat(fixtures.balance(asha)).isEqualTo(900);
+    }
+
+    /** The login reads the users table too. "We could not check" must not look like a wrong password. */
+    @Test
+    void aLoginThatCannotBeCheckedIsBusyNotUnauthorized() throws Exception {
+        try (Connection stuck = PostgresTestDatabase.connectAsOwner(postgres)) {
+            stuck.setAutoCommit(false);
+            stuck.createStatement().execute("LOCK TABLE users IN ACCESS EXCLUSIVE MODE");
+            mvc.perform(get("/me").with(httpBasic("anyone", "pw")))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(header().string("Retry-After", "1"))
+                    .andExpect(jsonPath("$.title").value("Busy"));
+            stuck.rollback();
+        }
+        mvc.perform(get("/me").with(httpBasic("anyone", "pw"))).andExpect(status().isUnauthorized());
     }
 
     private ResultActions transfer(long from, long to, String key) throws Exception {

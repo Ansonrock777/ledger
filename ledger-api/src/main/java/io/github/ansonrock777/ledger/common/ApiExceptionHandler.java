@@ -10,7 +10,6 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -81,9 +80,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static boolean isBusy(Exception e) {
-        Throwable root = NestedExceptionUtils.getMostSpecificCause(e);
-        return root instanceof SQLTransientConnectionException // no free connection in the pool
-                || (root instanceof SQLException sql && ROLLED_BACK_TRY_AGAIN.contains(sql.getSQLState()));
+        // The whole chain, not only the root: Hikari may add its last connection failure as the cause.
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SQLTransientConnectionException // no connection from the pool
+                    || (t instanceof SQLException sql && ROLLED_BACK_TRY_AGAIN.contains(sql.getSQLState()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Bean-validation errors: list each field and its message (both come from our own annotations). */

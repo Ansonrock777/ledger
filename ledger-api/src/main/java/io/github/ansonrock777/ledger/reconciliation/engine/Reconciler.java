@@ -190,12 +190,12 @@ public final class Reconciler {
             }
             for (BankLine line : List.copyOf(lines.values())) {
                 List<BookEntry> fits = candidates.get(line.id());
-                if (fits.size() == 1
-                        && timesChosen.get(fits.getFirst().id()) == 1
-                        // Nearly equal references ("INV-1023", "INV-1024") are a typo or two payments:
-                        // left for FUZZY_REF, where a human decides.
-                        && !likelyTypo(line.reference(), fits.getFirst().reference())) {
-                    take(Rule.AMOUNT_DATE, false, line, fits);
+                if (fits.size() == 1 && timesChosen.get(fits.getFirst().id()) == 1) {
+                    // Nearly equal references ("INV-1023", "INV-1024") are a typo or two payments: a human
+                    // decides. Suggested here, because step 3 has no date window and could find a second
+                    // candidate further away, and then suggest nothing.
+                    boolean typo = likelyTypo(line.reference(), fits.getFirst().reference());
+                    take(typo ? Rule.FUZZY_REF : Rule.AMOUNT_DATE, typo, line, fits);
                 }
             }
         }

@@ -1,6 +1,7 @@
 package io.github.ansonrock777.ledger.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -55,6 +56,13 @@ class OpenApiSnapshotTest {
                 .isEqualTo(pretty);
         assertThat(doc.at("/components/securitySchemes/basic/scheme").asString())
                 .isEqualTo("basic");
+    }
+
+    @Test
+    void theReviewUiMayReadTheHeadersItNeeds() throws Exception {
+        mvc.perform(get("/me").header("Origin", "http://localhost:3000"))
+                .andExpect(header().string("Access-Control-Expose-Headers", containsString("X-Request-Id")))
+                .andExpect(header().string("Access-Control-Expose-Headers", containsString("Retry-After")));
     }
 
     @Test

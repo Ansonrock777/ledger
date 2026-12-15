@@ -16,7 +16,10 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.support.SimpleTriggerContext;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -140,13 +143,41 @@ class IntegrityTest {
     @Test
     void theDailyRunIsScheduledAtTwoInTheMorningAndWorks(
             @Autowired org.springframework.scheduling.config.ScheduledTaskHolder scheduler) {
+        Instant midnightUtc = Instant.parse("2026-12-11T00:00:00Z");
         assertThat(scheduler.getScheduledTasks())
                 .extracting(t -> t.getTask())
                 .anySatisfy(t -> assertThat(t)
                         .isInstanceOfSatisfying(
                                 org.springframework.scheduling.config.CronTask.class,
-                                cron -> assertThat(cron.getExpression()).isEqualTo("0 0 2 * * *")));
-        job.daily(); // must not throw: it needs its own transaction
+                                cron -> assertThat(cron.getTrigger()
+                                                .nextExecution(new SimpleTriggerContext(
+                                                        midnightUtc, midnightUtc, midnightUtc)))
+                                        .isEqualTo(Instant.parse("2026-12-11T20:30:00Z")))); // 02:00 in Kolkata
+        job.daily();
+    }
+
+    /** Without its own annotation daily() still runs, but without the snapshot and the longer timeout. */
+    @Test
+    void theDailyRunHasItsOwnSnapshotTransaction() throws Exception {
+        Transactional own = BalanceIntegrityJob.class.getDeclaredMethod("daily").getAnnotation(Transactional.class);
+        assertThat(own).isNotNull();
+        assertThat(own.isolation()).isEqualTo(Isolation.REPEATABLE_READ);
+    }
+
+    @Test
+    void theScanGetsTenMinutesButOnlyInsideItsTransaction() {
+        String during = tx.execute(status -> {
+            job.check();
+            return statementTimeout();
+        });
+        assertThat(during).isEqualTo("10min");
+        assertThat(statementTimeout()).isEqualTo("30s"); // not leaked into the pool
+    }
+
+    private String statementTimeout() {
+        return jdbc.sql("SELECT current_setting('statement_timeout')")
+                .query(String.class)
+                .single();
     }
 
     @Test

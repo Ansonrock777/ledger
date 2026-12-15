@@ -102,6 +102,16 @@ class MatchingStepsTest {
         assertThat(r.matches()).containsExactly(new Match(Rule.FUZZY_REF, true, 1, List.of(10L)));
     }
 
+    @Test
+    void aSimilarReferenceOutsideTheDateWindowDoesNotHideTheSuggestion() {
+        Result r = run(
+                List.of(new BankLine(1, D, 25_000, "INV-1032")),
+                List.of(
+                        new BookEntry(10, D, 25_000, "INV-1023"),
+                        new BookEntry(11, D.plusDays(6), 25_000, "INV-1031")));
+        assertThat(r.matches()).containsExactly(new Match(Rule.FUZZY_REF, true, 1, List.of(10L)));
+    }
+
     /** The worked example of the project guide, section 9.3: eight bank lines, nine entries. */
     @Test
     void theGuidesWorkedExample() {

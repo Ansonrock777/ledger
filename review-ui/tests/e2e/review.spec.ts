@@ -115,9 +115,9 @@ test("confirm and reject a suggestion", async ({ page }) => {
     await expectNoAxeViolations(page, "suggestion detail");
     await page.getByRole("button", { name: button }).click();
     await expect(page.getByText(toast)).toBeVisible();
-    // As above: a toast that is still fading in would fail the next contrast check.
-    await expect(page.locator("[data-sonner-toast]").first()).toHaveCSS("opacity", "1");
     await expect(page.getByRole("heading", { name: "Suggestions" })).toBeVisible();
+    // A toast that is fading in or out would fail the next contrast check; it closes itself after 4 s.
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 10_000 });
   }
   expect(decisions).toEqual(["/matches/1/confirm", "/matches/1/reject"]);
 });

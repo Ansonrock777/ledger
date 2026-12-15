@@ -43,7 +43,6 @@ class RequestIdFilter extends OncePerRequestFilter {
         long start = System.nanoTime();
         try {
             chain.doFilter(request, response);
-        } finally {
             // Path only: no query string, headers or body, so no personal data or credentials.
             log.info(
                     "{} {} -> {} ({} ms)",
@@ -51,6 +50,11 @@ class RequestIdFilter extends OncePerRequestFilter {
                     request.getRequestURI(),
                     response.getStatus(),
                     (System.nanoTime() - start) / 1_000_000);
+        } catch (ServletException | IOException | RuntimeException e) {
+            // The status is not set yet (still 200), and the container logs this without the id.
+            log.error("{} {} failed", request.getMethod(), request.getRequestURI(), e);
+            throw e;
+        } finally {
             MDC.remove(MDC_KEY);
         }
     }
