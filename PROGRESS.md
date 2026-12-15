@@ -2,6 +2,17 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-15 · Audit against BUILD-PROMPT and the guide · PR #28
+Done: every item checked against the code. Missing and now added: JSON logs + request id, lock and statement timeouts (503), amount limit, JSON body limit, NUL/control-character checks, CSV year check, typo inside the date window is only a suggestion, group match not confirmed when more than 20 candidates. New tests: races (one key with ten amounts, withdrawal/transfer/reversal, uploads, runs, decisions), retry after a crash before commit, hostile input, lock timeout, the guide's worked example, daily job, confirm/reject in the browser.
+Red first: NUL in memo -> 500; upload race -> 500; CSV year -5000 -> 201; 200 KB JSON -> 201; typo on the same day -> confirmed; transfer behind a held lock -> waited for ever.
+Checks: mvnw verify BUILD SUCCESS (surefire 207, failsafe 2, 0 failures); review-ui lint, typecheck, build ok; Playwright 9 passed (6 unit + 3 e2e) against a fresh review stack.
+Decisions: D-055, D-056.
+PR review (Anson said: review and merge): fixed a database stall at login answering 401 (now 503), pool timeouts with a nested cause answering 500 (now 503), a typo suggestion lost to a similar reference outside the date window, failed requests logged as 200, and a daily-job test that proved too little.
+Half-done: none. The benchmark was not repeated after these changes.
+Also: end-to-end job added to CI after Anson's yes (D-056); it passed on its first GitHub run.
+Next: Anson's open items (concept notes, video, AI-off review).
+Open questions for Anson: none new.
+
 ## 2026-12-15 · Anson's answers on the open items
 Done: library picks accepted, ADR-0001 read, seed passwords set, repo public (D-054).
 Open (Anson): concept-note rewrite, AI-off review, delete the empty C:\ledgertmp folder.

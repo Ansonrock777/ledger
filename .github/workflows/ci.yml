@@ -51,3 +51,39 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npx playwright test --project=unit
+
+  e2e:
+    name: End-to-end (Playwright + axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: review-ui/package-lock.json
+      # The backend job runs the tests; here only the jar is needed.
+      - run: ./mvnw -B -q package -DskipTests
+        working-directory: ledger-api
+      - name: Start the throwaway API stack
+        run: bash scripts/review-stack.sh
+      - run: npm ci
+        working-directory: review-ui
+      - run: npm run build
+        working-directory: review-ui
+      - name: Browser tests
+        working-directory: review-ui
+        # Uses the Chrome that the runner image already has (playwright.config.ts: channel "chrome").
+        run: |
+          npm start > ui.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf http://localhost:3000 >/dev/null; do sleep 1; done'
+          npm run test:e2e
+      - name: Logs
+        if: failure()
+        run: tail -n 100 ledger-api/target/review-stack/api.log review-ui/ui.log || true

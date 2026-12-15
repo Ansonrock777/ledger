@@ -637,12 +637,14 @@
           "bankReference" : {
             "type" : "string",
             "maxLength" : 140,
-            "minLength" : 0
+            "minLength" : 0,
+            "pattern" : "[^\\x00-\\x1F\\x7F]*"
           },
           "memo" : {
             "type" : "string",
             "maxLength" : 140,
-            "minLength" : 0
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
           }
         },
         "required" : [ "accountId", "amountPaise", "bankReference" ]
@@ -737,7 +739,8 @@
           "memo" : {
             "type" : "string",
             "maxLength" : 140,
-            "minLength" : 0
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
           }
         },
         "required" : [ "amountPaise", "fromAccountId", "toAccountId" ]
@@ -900,7 +903,8 @@
           "note" : {
             "type" : "string",
             "maxLength" : 1000,
-            "minLength" : 0
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*"
           }
         },
         "required" : [ "note" ]

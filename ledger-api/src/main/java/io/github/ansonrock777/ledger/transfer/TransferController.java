@@ -8,6 +8,7 @@ import io.github.ansonrock777.ledger.transfer.TransferService.PostResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
@@ -26,18 +27,31 @@ class TransferController {
     static final String IDEMPOTENCY_KEY = "Idempotency-Key";
     static final String REPLAYED = "Idempotent-Replayed";
 
+    /** Postgres text cannot hold NUL: refuse it here (400) instead of failing in the database (500). */
+    private static final String NO_NUL = "[^\\x00]*";
+
+    private static final String NO_NUL_MESSAGE = "must not contain NUL characters";
+
     record TransferRequest(
             @NotNull @Positive Long fromAccountId,
             @NotNull @Positive Long toAccountId,
             @NotNull @Positive Long amountPaise,
-            @Size(max = 140) String memo) {}
+
+            @Size(max = 140) @Pattern(regexp = NO_NUL, message = NO_NUL_MESSAGE)
+            String memo) {}
 
     /** Deposit (money in from the bank) or withdrawal (money out to the bank). STAFF only. */
     record BankMoveRequest(
             @NotNull @Positive Long accountId,
             @NotNull @Positive Long amountPaise,
-            @NotBlank @Size(max = 140) String bankReference,
-            @Size(max = 140) String memo) {}
+
+            @NotBlank
+            @Size(max = 140)
+            @Pattern(regexp = "[^\\x00-\\x1F\\x7F]*", message = "must not contain control characters")
+            String bankReference,
+
+            @Size(max = 140) @Pattern(regexp = NO_NUL, message = NO_NUL_MESSAGE)
+            String memo) {}
 
     private final TransferService transfers;
     private final AccountRepository accounts;

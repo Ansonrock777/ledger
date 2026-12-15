@@ -8,11 +8,15 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -33,13 +37,24 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
 
+    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
+
     @Bean
     SecurityFilterChain api(HttpSecurity http) throws Exception {
         // 401 as ProblemDetail and WITHOUT "WWW-Authenticate: Basic": that header makes a browser
         // show its login box and then attach the cached credentials to every request, cross-site
         // ones included (which would make CSRF possible). Clients send the Basic header themselves.
-        AuthenticationEntryPoint unauthorized =
-                (request, response, e) -> problem(response, 401, "Unauthorized", "Log in with HTTP Basic.");
+        AuthenticationEntryPoint unauthorized = (request, response, e) -> {
+            if (e instanceof AuthenticationServiceException) {
+                // The users table could not be read. A 401 would tell the caller the password is
+                // wrong and make the review UI sign out. ApiExceptionHandler never sees this one.
+                log.error("Login check failed on {} {}", request.getMethod(), request.getRequestURI(), e);
+                response.setHeader(HttpHeaders.RETRY_AFTER, "1");
+                problem(response, 503, "Busy", "The login could not be checked and nothing was saved. Try again.");
+            } else {
+                problem(response, 401, "Unauthorized", "Log in with HTTP Basic.");
+            }
+        };
         AccessDeniedHandler forbidden =
                 (request, response, e) -> problem(response, 403, "Forbidden", "You are not allowed to do this.");
         http.authorizeHttpRequests(auth -> auth.requestMatchers(
@@ -76,7 +91,7 @@ class SecurityConfig {
         cors.setAllowedOrigins(List.of(uiOrigin));
         cors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
-        cors.setExposedHeaders(List.of("Location", "Idempotent-Replayed"));
+        cors.setExposedHeaders(List.of("Location", "Idempotent-Replayed", "X-Request-Id", "Retry-After"));
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", cors);
@@ -112,14 +127,19 @@ class SecurityConfig {
 
     @Bean
     UserDetailsService users(JdbcClient jdbc) {
-        return username -> jdbc.sql("SELECT id, username, password_hash, role FROM users WHERE username = :u")
-                .param("u", username)
-                .query((rs, n) -> new LedgerUser(
-                        rs.getLong("id"),
-                        rs.getString("username"),
-                        rs.getString("password_hash"),
-                        rs.getString("role")))
-                .optional()
-                .orElseThrow(() -> new UsernameNotFoundException("unknown user"));
+        return username -> {
+            if (username.indexOf('\0') >= 0) { // Postgres text cannot hold it, so no user has it
+                throw new UsernameNotFoundException("unknown user");
+            }
+            return jdbc.sql("SELECT id, username, password_hash, role FROM users WHERE username = :u")
+                    .param("u", username)
+                    .query((rs, n) -> new LedgerUser(
+                            rs.getLong("id"),
+                            rs.getString("username"),
+                            rs.getString("password_hash"),
+                            rs.getString("role")))
+                    .optional()
+                    .orElseThrow(() -> new UsernameNotFoundException("unknown user"));
+        };
     }
 }

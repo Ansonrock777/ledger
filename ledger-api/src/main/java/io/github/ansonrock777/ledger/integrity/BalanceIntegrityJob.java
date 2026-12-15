@@ -51,6 +51,8 @@ public class BalanceIntegrityJob {
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Report check() {
+        // This scan grows with the ledger, so it gets more time than a request (30 s, application.yml).
+        jdbc.sql("SET LOCAL statement_timeout = '10min'").update();
         List<String> problems = new ArrayList<>();
 
         // 1. Cached balance = sum of the account's entries.

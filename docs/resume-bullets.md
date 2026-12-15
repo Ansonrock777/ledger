@@ -4,9 +4,9 @@ Every number below was measured in this repository (sources in brackets). Leave 
 cannot reproduce.
 
 - Built an immutable double-entry ledger (Java 25, Spring Boot 4, Postgres 18) with idempotent posting
-  and a zero-sum database constraint; verified with 187 automated tests, including seeded
+  and a zero-sum database constraint; verified with 209 automated tests, including seeded
   property-based tests (500 random cases per property by default) and 100-way concurrent transfer
-  tests with zero balance drift. [mvnw verify: 185 tests + 2 crash tests; PropertyCheck.DEFAULT_TRIES;
+  tests with zero balance drift. [mvnw verify: 207 tests + 2 crash tests; PropertyCheck.DEFAULT_TRIES;
   ConcurrencyTest T2; BalanceIntegrityJob after RandomOperationsTest T7]
 - Proved crash safety by halting the real application process mid-transfer: no partial transfer
   survives, and a retry after a crash returns the original result. [CrashIT, T4]

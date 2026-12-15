@@ -126,6 +126,34 @@ class DepositWithdrawalTest {
     }
 
     @Test
+    void theKeyIsRequiredEverywhereAndCannotBeReusedOnAnotherEndpoint() throws Exception {
+        long asha = fixtures.newUserAccount();
+        long transferId = fixtures.deposit(asha, 1_000);
+        String body = "{\"accountId\": %d, \"amountPaise\": 100, \"bankReference\": \"R\"}".formatted(asha);
+        for (String path : new String[] {"/deposits", "/withdrawals", "/transfers/%d/reverse".formatted(transferId)}) {
+            mvc.perform(post(path)
+                            .with(fixtures.asStaff())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        String key = "cross-" + java.util.UUID.randomUUID();
+        sameKey("/deposits", key, body).andExpect(status().isCreated());
+        sameKey("/withdrawals", key, body).andExpect(status().isConflict());
+        sameKey("/deposits", key, body.replace("}", ", \"balance\": 5}")).andExpect(status().isBadRequest());
+        assertThat(fixtures.balance(asha)).isEqualTo(1_100);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions sameKey(String path, String key, String body)
+            throws Exception {
+        return mvc.perform(post(path)
+                .with(fixtures.asStaff())
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
+    }
+
+    @Test
     void usersCannotDepositOrWithdrawEvenIntoTheirOwnAccount() throws Exception {
         long asha = fixtures.newUserAccount();
         fixtures.deposit(asha, 10_000);

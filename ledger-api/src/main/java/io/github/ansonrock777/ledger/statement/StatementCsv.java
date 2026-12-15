@@ -102,6 +102,10 @@ final class StatementCsv {
             LocalDate date = null;
             try {
                 date = LocalDate.parse(fields.get(1));
+                // Java accepts "+999999999-12-31" and "-5000-01-01"; no bank statement has them.
+                if (date.getYear() < 1900 || date.getYear() > 2100) {
+                    throw new DateTimeParseException("year out of range", fields.get(1), 0);
+                }
             } catch (DateTimeParseException e) {
                 errors.add("line %d: value_date must be a date like 2026-12-11".formatted(lineNumber));
             }

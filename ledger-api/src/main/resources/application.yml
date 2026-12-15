@@ -14,6 +14,11 @@ spring:
       fail-on-null-for-primitives: true
     mapper:
       allow-coercion-of-scalars: false
+    # A request body is at most 64 KB (our biggest real one, an explanation, is about 1 KB).
+    factory:
+      constraints:
+        read:
+          max-document-length: 65536
     # {"amountPaise": 1, "amountPaise": 999} is an error, not "last one wins".
     read:
       strict-duplicate-detection: true
@@ -22,10 +27,24 @@ spring:
     multipart:
       max-file-size: 1MB
       max-request-size: 1MB
+  # Connections are shared: at most 10. A statement that waits 5 s for a lock, or runs for 30 s, is
+  # cancelled by Postgres, so one stuck transaction cannot pile up everyone behind it. The request
+  # gets a 503 and nothing is saved (ApiExceptionHandler). Flyway connects separately: no limits there.
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      data-source-properties:
+        options: "-c lock_timeout=5s -c statement_timeout=30s"
   # Errors are RFC 9457 ProblemDetail JSON.
   mvc:
     problemdetails:
       enabled: true
+
+# One JSON object per log line, with the request id of RequestIdFilter in "requestId".
+logging:
+  structured:
+    format:
+      console: logstash
 
 # Never leak internals in error replies (no stack trace, exception message or SQL).
 server:

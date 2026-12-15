@@ -17,7 +17,7 @@ const MEANING: Record<string, string> = {
   MISSING_AT_BANK: "The ledger booked this money, but the bank statement does not show it.",
   AMOUNT_MISMATCH: "Same reference on both sides, but the amounts differ.",
   DUPLICATE_BANK_LINE: "This bank line repeats one that is already matched: same reference, amount and date.",
-  AMBIGUOUS_GROUP: "More than one set of ledger entries adds up to this bank line, so none was chosen.",
+  AMBIGUOUS_GROUP: "More than one set of ledger entries may add up to this bank line, so none was chosen.",
 };
 
 /**
