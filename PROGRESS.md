@@ -2,6 +2,10 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-15 · Anson's answers on the open items
+Done: library picks accepted, ADR-0001 read, seed passwords set, repo public (D-054).
+Open (Anson): concept-note rewrite, AI-off review, delete the empty C:\ledgertmp folder.
+
 ## 2026-12-14 · Session 10 · Review screens click-test and fixes · done (PR)
 Done: branch fix/review-screen-bugs. Clicked through sign-in, breaks, break detail, suggestions, match detail; fixed ambiguous-group candidates, stale screen after 409, generic tab title, "By user 3", plus three small error-state gaps.
 Checks: mvnw verify ok (186 + 2 tests), lint ok, typecheck ok, build ok, unit 6 passed, e2e 2 passed (throwaway stack).

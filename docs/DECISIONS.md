@@ -267,3 +267,8 @@ Rejected: adding the end-to-end job too (not approved; needs a bash stack script
 Decision: (1) an AMBIGUOUS_GROUP break lists the smaller same-direction entries in the date window as possible parts (before: "Nothing unmatched looks like this line"); (2) screens refetch after a failed decision too, so a 409 shows the real state (a half-written note is replaced by the saved explanation; the toast says why); (3) each screen sets `document.title` (`lib/title.ts`) and puts it back when `<head>` changes, because the layout title used to win after navigating (it stays as the pre-hydration fallback, which axe needs); (4) the explanation shows the staff username (`explainedByName`) instead of the user id; (5) a failed background refetch keeps the page and the draft note; a network error reads "Cannot reach the Ledger API"; the list says when it is capped at 200.
 Why: found by clicking through the screens and reading the code; (1)-(4) reproduced in the browser.
 Rejected: showing the groups the engine found (needs stored results); changing when a rejected match becomes a break (next run, by design).  ADR: none.  Decided by: Claude.
+
+## D-054 (2026-12-15) Anson's answers on the open items
+Decision: UI library picks accepted (D-044); change later only if Anson dislikes something. ADR-0001 read. Seed passwords added to `.env` by Anson. Repo is public. Concept-note rewrite and the AI-off review stay open; neither affects the app.
+Why: Anson's chat answers.
+Rejected: nothing.  ADR: none.  Decided by: Anson.
