@@ -28,7 +28,7 @@ explain and change every part with AI off. Coach first, coder second.
   Anson can do (e.g. a secret, a manual GUI step) or a safety rule below.
 
 ## Git and GitHub workflow (PRs only)
-- Repo: github.com/Ansonrock777/ledger (private until M9).
+- Repo: github.com/Ansonrock777/ledger (public).
 - Never commit to or push `main` directly. Every change reaches `main` through a pull request.
 - Branch from up-to-date `main` (`feat/M2.2-idempotency`, `fix/...`, `chore/...`, `docs/...`).
   One PR may hold one task or a few related tasks (e.g. a milestone); not every step needs a commit.

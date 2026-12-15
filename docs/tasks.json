@@ -230,8 +230,8 @@
       ],
       "tests": [],
       "status": "done",
-      "passes": false,
-      "notes": "Done 2026-12-11. docs/adr/0001-locking-strategy.md (pessimistic sorted locks vs optimistic version vs SERIALIZABLE). 'Anson has read it' is his step (D-019: study after the build)."
+      "passes": true,
+      "notes": "Done 2026-12-11. docs/adr/0001-locking-strategy.md (pessimistic sorted locks vs optimistic version vs SERIALIZABLE). 'Anson has read it' is his step (D-019: study after the build). Anson read ADR-0001 (2026-12-15); passes=true."
     },
     {
       "id": "M4.1",
@@ -488,8 +488,8 @@
       ],
       "tests": [],
       "status": "done",
-      "passes": false,
-      "notes": "PR feat/M8.0-M8.1-ui-scaffold; D-044. passes=false: /pick-ui-library is not installed, so the section 8.2 fallback picks were used; waiting for Anson to agree."
+      "passes": true,
+      "notes": "PR feat/M8.0-M8.1-ui-scaffold; D-044. passes=false: /pick-ui-library is not installed, so the section 8.2 fallback picks were used; waiting for Anson to agree. Anson accepted the picks 2026-12-15 (D-054); passes=true."
     },
     {
       "id": "M8.1",
@@ -627,7 +627,7 @@
       "tests": [],
       "status": "done",
       "passes": false,
-      "notes": "PR docs/M9.4-release-prep; D-051. passes=false: going public and the 90-minute AI-off review are Anson’s decisions."
+      "notes": "PR docs/M9.4-release-prep; D-051. passes=false: going public and the 90-minute AI-off review are Anson’s decisions. Repo is public (Anson, 2026-12-15); the AI-off review is still his."
     }
   ]
 }
