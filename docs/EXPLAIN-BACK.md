@@ -527,3 +527,14 @@ change task with AI off.
 1. Why did the tab title go generic after moving between screens, and why does setting `document.title` fix it?
 2. Why should the screen refetch after a failed decision, not only after a successful one?
 3. Break/change: remove the `:group` clause in `candidateEntries`. Which test fails, and what does the reviewer see?
+
+## Audit fixes (D-055)
+1. One transaction holds Asha's row and hangs. What happens to the next transfer from Asha, and why is a retry with the same key safe?
+   <details><summary>Answer</summary>After 5 s Postgres cancels its SELECT ... FOR UPDATE (55P03) and the transaction rolls back,
+   key included. The caller gets 503 and the retry is a fresh posting.</details>
+2. Two uploads share 200 bank line ids in opposite order. Why can they deadlock although no row is locked with FOR UPDATE?
+   <details><summary>Answer</summary>Inserting a value that another open transaction already put in a unique index waits for that
+   transaction. Each upload waits for an id the other inserted: a cycle, 40P01.</details>
+3. INV-1032 and INV-1023, same amount, same day. Why not confirm it automatically?
+   <details><summary>Answer</summary>It may be a typo or two different payments. The engine cannot tell, so a person decides.</details>
+4. Break/change: raise `maxGroupCandidates` to 22 in `aGroupIsNotConfirmedWhenMoreCandidatesExistThanAreChecked`. What changes, and why is the result still not a match?

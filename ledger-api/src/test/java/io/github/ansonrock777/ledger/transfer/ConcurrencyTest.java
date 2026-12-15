@@ -103,6 +103,64 @@ class ConcurrencyTest {
         assertThat(fixtures.balance(ravi)).isEqualTo(2_500);
     }
 
+    @Test
+    void sameKeyWithTenDifferentAmountsAtOnceMovesOneOfThem() {
+        long asha = fixtures.newUserAccount();
+        long ravi = fixtures.newUserAccount();
+        fixtures.deposit(asha, 10_000);
+        long by = fixtures.ownerOf(asha);
+        String key = UUID.randomUUID().toString();
+
+        List<Outcome<PostResult>> outcomes = Race.run(
+                10, i -> transfers.post(new Posting("TRANSFER", asha, ravi, 100 + i, by, key, null, null, null)));
+
+        List<Outcome<PostResult>> won = outcomes.stream().filter(Outcome::ok).toList();
+        assertThat(won).hasSize(1);
+        assertThat(outcomes.stream().filter(o -> isStatus(o, HttpStatus.CONFLICT)))
+                .hasSize(9);
+        assertThat(fixtures.balance(ravi))
+                .isEqualTo(won.getFirst().value().transfer().amountPaise());
+        assertThat(fixtures.accountProblems(asha)).isEmpty();
+    }
+
+    @Test
+    void withdrawalsTransfersAndReversalsAtOnceNeverOverdraw() {
+        // Ravi holds 1,000 that Asha sent. Everyone wants it at the same moment: a withdrawal, a
+        // transfer back to Asha (the opposite direction) and a reversal. Exactly one can have it.
+        long staff = fixtures.staffUserId();
+        long outside = fixtures.outsideAccountId();
+        for (int round = 0; round < 10; round++) {
+            long asha = fixtures.newUserAccount();
+            long ravi = fixtures.newUserAccount();
+            fixtures.deposit(asha, 1_000);
+            long original = fixtures.transfer(asha, ravi, 1_000);
+            long raviUser = fixtures.ownerOf(ravi);
+
+            List<Outcome<PostResult>> outcomes = Race.run(9, i -> switch (i % 3) {
+                case 0 ->
+                    transfers.post(new Posting(
+                            "WITHDRAWAL",
+                            ravi,
+                            outside,
+                            1_000,
+                            staff,
+                            UUID.randomUUID().toString(),
+                            "W",
+                            null,
+                            null));
+                case 1 -> transfers.post(transfer(ravi, asha, 1_000, raviUser));
+                default -> transfers.reverse(original, staff, UUID.randomUUID().toString());
+            });
+
+            assertThat(outcomes.stream().filter(Outcome::ok)).hasSize(1);
+            assertThat(outcomes.stream().filter(o -> !o.ok()))
+                    .allMatch(o -> isStatus(o, HttpStatus.UNPROCESSABLE_CONTENT) || isStatus(o, HttpStatus.CONFLICT));
+            assertThat(fixtures.balance(ravi)).isZero();
+            assertThat(fixtures.accountProblems(ravi)).isEmpty();
+            assertThat(fixtures.accountProblems(asha)).isEmpty();
+        }
+    }
+
     private static String rootMessage(Throwable t) {
         Throwable root = t;
         while (root.getCause() != null) {

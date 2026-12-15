@@ -240,7 +240,7 @@ class ReviewApiTest {
 
     /**
      * Value date 5 days before today, the booking date: outside the 3-day AMOUNT_DATE window, so
-     * only FUZZY_REF can pair them (within the window AMOUNT_DATE would confirm it on its own).
+     * only FUZZY_REF can pair them.
      */
     private static String typoLine(String id, long amount, String reference) {
         return "%s,%s,%d,%s,"

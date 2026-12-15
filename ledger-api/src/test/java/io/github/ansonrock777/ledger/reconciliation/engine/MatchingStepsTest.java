@@ -93,7 +93,75 @@ class MatchingStepsTest {
         assertThat(r.matches()).isEmpty();
     }
 
+    @Test
+    void aTypoInsideTheDateWindowIsStillOnlyASuggestion() {
+        // Same amount, same day, references two digits apart: likely a typo, but INV-1023 and INV-1032
+        // could be two payments. A human decides; AMOUNT_DATE must not confirm it by itself.
+        Result r =
+                run(List.of(new BankLine(1, D, 5_000, "INV-1032")), List.of(new BookEntry(10, D, 5_000, "INV-1023")));
+        assertThat(r.matches()).containsExactly(new Match(Rule.FUZZY_REF, true, 1, List.of(10L)));
+    }
+
+    /** The worked example of the project guide, section 9.3: eight bank lines, nine entries. */
+    @Test
+    void theGuidesWorkedExample() {
+        LocalDate day = LocalDate.of(2027, 1, 1).minusDays(1); // day.plusDays(n) = "Day n"
+        Result r = run(
+                List.of(
+                        new BankLine(1, day.plusDays(3), 1_000, "INV-1001"),
+                        new BankLine(2, day.plusDays(6), 750, "NEFT 8841"),
+                        new BankLine(3, day.plusDays(5), 250, "INV-1032"),
+                        new BankLine(4, day.plusDays(6), -300, "PAY-77"),
+                        new BankLine(5, day.plusDays(9), 1_500, "BULK 2000"),
+                        new BankLine(6, day.plusDays(12), 900, "INV-9000"),
+                        new BankLine(7, day.plusDays(3), 1_000, "INV-1001"),
+                        new BankLine(8, day.plusDays(11), 230, "INV-4001")),
+                List.of(
+                        new BookEntry(1, day.plusDays(3), 1_000, "INV-1001"),
+                        new BookEntry(2, day.plusDays(4), 750, "INV-1002"),
+                        new BookEntry(3, day.plusDays(5), 250, "INV-1023"),
+                        new BookEntry(4, day.plusDays(6), -300, "PAY-77"),
+                        new BookEntry(5, day.plusDays(8), 500, "INV-2001"),
+                        new BookEntry(6, day.plusDays(8), 400, "INV-2002"),
+                        new BookEntry(7, day.plusDays(9), 600, "INV-2003"),
+                        new BookEntry(8, day.plusDays(10), 800, "INV-3001"),
+                        new BookEntry(9, day.plusDays(11), 210, "INV-4001")));
+        assertThat(r.matches())
+                .containsExactlyInAnyOrder(
+                        new Match(Rule.EXACT, false, 1, List.of(1L)),
+                        new Match(Rule.EXACT, false, 4, List.of(4L)),
+                        new Match(Rule.AMOUNT_DATE, false, 2, List.of(2L)),
+                        new Match(Rule.FUZZY_REF, true, 3, List.of(3L)),
+                        new Match(Rule.GROUP, false, 5, List.of(5L, 6L, 7L)));
+        assertThat(r.breaks())
+                .containsExactlyInAnyOrder(
+                        new Break(BreakType.MISSING_AT_BANK, null, 8L),
+                        new Break(BreakType.MISSING_IN_LEDGER, 6L, null),
+                        new Break(BreakType.DUPLICATE_BANK_LINE, 7L, null),
+                        new Break(BreakType.AMOUNT_MISMATCH, 8L, 9L));
+    }
+
     // ---------- GROUP ----------
+
+    @Test
+    void aGroupIsNotConfirmedWhenMoreCandidatesExistThanAreChecked() {
+        // Only the 20 closest entries are searched. 600 + 400 fits, but so does 700 + 300, and those two
+        // are candidates 21 and 22: "the only group" would be a guess.
+        List<BookEntry> entries = new java.util.ArrayList<>(
+                List.of(new BookEntry(10, D, 60_000, "A"), new BookEntry(11, D, 40_000, "B")));
+        for (int i = 0; i < 18; i++) {
+            entries.add(new BookEntry(20 + i, D, 99_000 + i, "FILLER" + i));
+        }
+        BankLine line = new BankLine(1, D, 100_000, "BATCH");
+        assertThat(run(List.of(line), entries).matches()) // exactly 20 candidates: all were checked
+                .containsExactly(new Match(Rule.GROUP, false, 1, List.of(10L, 11L)));
+
+        entries.add(new BookEntry(50, D.minusDays(3), 70_000, "C"));
+        entries.add(new BookEntry(51, D.minusDays(3), 30_000, "D"));
+        Result r = run(List.of(line), entries);
+        assertThat(r.matches()).isEmpty();
+        assertThat(r.breaks()).contains(new Break(BreakType.AMBIGUOUS_GROUP, 1L, null));
+    }
 
     @Test
     void oneLinePaidAsThreeEntriesIsAGroupMatch() {

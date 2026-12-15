@@ -85,3 +85,39 @@ test("light theme passes the same accessibility check", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Suggestions" })).toBeVisible();
   await expectNoAxeViolations(page, "suggestions (light)");
 });
+
+test("confirm and reject a suggestion", async ({ page }) => {
+  // The suggestion is faked (decisions are final, so real ones would run out); the sign-in is real.
+  const entry = { id: 5, transferId: 5, kind: "DEPOSIT", bankReference: "INV-1023", amountPaise: 25_000, customerAccountId: 2, bookedAt: "2026-12-11T06:00:00Z" };
+  const line = { id: 7, statementId: 1, bankLineId: "S3", valueDate: "2026-12-11", amountPaise: 25_000, reference: "INV-1032" };
+  const match = { id: 1, runId: 1, rule: "FUZZY_REF", status: "SUGGESTED", line, entries: [entry], createdAt: "2026-12-11T07:00:00Z" };
+  const decisions: string[] = [];
+  await page.route(/:8080\/matches/, async (route) => {
+    const url = new URL(route.request().url());
+    if (route.request().method() === "POST") decisions.push(url.pathname);
+    await route.fulfill({
+      json: url.pathname === "/matches" ? [match] : match,
+      headers: { "Access-Control-Allow-Origin": "*" },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByLabel("Username").fill(STAFF);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  for (const [button, toast] of [
+    ["Confirm match", "Match #1 confirmed"],
+    ["Reject match", "Match #1 rejected"],
+  ]) {
+    await page.getByRole("link", { name: "Suggestions" }).click();
+    await page.getByRole("link", { name: "Suggestion #1" }).click();
+    await expect(page.getByRole("button", { name: button })).toBeVisible();
+    await expectNoAxeViolations(page, "suggestion detail");
+    await page.getByRole("button", { name: button }).click();
+    await expect(page.getByText(toast)).toBeVisible();
+    // As above: a toast that is still fading in would fail the next contrast check.
+    await expect(page.locator("[data-sonner-toast]").first()).toHaveCSS("opacity", "1");
+    await expect(page.getByRole("heading", { name: "Suggestions" })).toBeVisible();
+  }
+  expect(decisions).toEqual(["/matches/1/confirm", "/matches/1/reject"]);
+});

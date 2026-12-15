@@ -1,12 +1,16 @@
 package io.github.ansonrock777.ledger.common;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.sql.SQLException;
+import java.sql.SQLTransientConnectionException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -19,6 +23,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.StreamConstraintsException;
 import tools.jackson.databind.exc.UnrecognizedPropertyException;
 
 /**
@@ -30,6 +35,12 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    /**
+     * Postgres cancelled the statement and rolled the transaction back: lock_timeout (55P03),
+     * statement_timeout (57014), deadlock (40P01), serialization failure (40001).
+     */
+    private static final Set<String> ROLLED_BACK_TRY_AGAIN = Set.of("55P03", "57014", "40P01", "40001");
 
     @ExceptionHandler(ApiProblem.class)
     ResponseEntity<ProblemDetail> handleApiProblem(ApiProblem problem) {
@@ -43,6 +54,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> handleUnexpected(Exception e, HttpServletRequest request) {
+        if (isBusy(e)) {
+            log.warn("Busy: {} {} was rolled back", request.getMethod(), request.getRequestURI(), e);
+            ProblemDetail busy = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "The ledger is busy and nothing was saved. Try again (with the same Idempotency-Key, if you sent one).");
+            busy.setTitle("Busy");
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .header(HttpHeaders.RETRY_AFTER, "1")
+                    .body(busy);
+        }
         log.error(
                 "Unexpected error on {} {} (Idempotency-Key={})",
                 request.getMethod(),
@@ -57,6 +78,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                         + "retry with the same Idempotency-Key.");
         body.setTitle("Internal error");
         return ResponseEntity.internalServerError().body(body);
+    }
+
+    private static boolean isBusy(Exception e) {
+        Throwable root = NestedExceptionUtils.getMostSpecificCause(e);
+        return root instanceof SQLTransientConnectionException // no free connection in the pool
+                || (root instanceof SQLException sql && ROLLED_BACK_TRY_AGAIN.contains(sql.getSQLState()));
     }
 
     /** Bean-validation errors: list each field and its message (both come from our own annotations). */
@@ -83,6 +110,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         Throwable cause = ex.getMostSpecificCause();
         if (cause instanceof UnrecognizedPropertyException unknown) {
             detail = "Unknown field '%s' is not allowed.".formatted(unknown.getPropertyName());
+        } else if (cause instanceof StreamConstraintsException) {
+            detail = "The request body is too large or too deeply nested.";
         } else if (cause instanceof JacksonException jx && !jx.getPath().isEmpty()) {
             detail = "Field '%s' has the wrong type (amounts are whole paise, as an integer)."
                     .formatted(fieldPath(jx.getPath()));

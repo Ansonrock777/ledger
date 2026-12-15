@@ -12,6 +12,7 @@ import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,9 @@ class ReviewController {
 
     record BreakDetail(BreakView breakInfo, List<BookEntryView> candidateEntries) {}
 
-    record ExplainRequest(@NotBlank @Size(max = 1000) String note) {}
+    record ExplainRequest(
+            @NotBlank @Size(max = 1000) @Pattern(regexp = "[^\\x00]*", message = "must not contain NUL characters")
+            String note) {}
 
     private final ReviewRepository review;
     private final AuditLog audit;
@@ -130,18 +133,17 @@ class ReviewController {
     @Transactional
     BreakView explain(
             @AuthenticationPrincipal LedgerUser me, @PathVariable long id, @Valid @RequestBody ExplainRequest request) {
-        if (review.explain(id, request.note().strip(), me.id()) == 0) {
+        String note = request.note().strip();
+        if (note.isEmpty()) { // @NotBlank misses Unicode spaces such as U+2003
+            throw ApiProblem.badRequest("note must not be blank.");
+        }
+        if (review.explain(id, note, me.id()) == 0) {
             if (!review.breakExists(id)) {
                 throw ApiProblem.notFound("Break %d does not exist.".formatted(id));
             }
             throw ApiProblem.conflict("Break %d is already explained.".formatted(id));
         }
-        audit.record(
-                me.id(),
-                "EXPLAIN_BREAK",
-                "break",
-                id,
-                Map.of("note", request.note().strip()));
+        audit.record(me.id(), "EXPLAIN_BREAK", "break", id, Map.of("note", note));
         return review.breakView(id).orElseThrow();
     }
 }

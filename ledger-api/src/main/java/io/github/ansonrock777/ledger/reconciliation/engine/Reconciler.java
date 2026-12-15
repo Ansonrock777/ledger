@@ -190,7 +190,11 @@ public final class Reconciler {
             }
             for (BankLine line : List.copyOf(lines.values())) {
                 List<BookEntry> fits = candidates.get(line.id());
-                if (fits.size() == 1 && timesChosen.get(fits.getFirst().id()) == 1) {
+                if (fits.size() == 1
+                        && timesChosen.get(fits.getFirst().id()) == 1
+                        // Nearly equal references ("INV-1023", "INV-1024") are a typo or two payments:
+                        // left for FUZZY_REF, where a human decides.
+                        && !likelyTypo(line.reference(), fits.getFirst().reference())) {
                     take(Rule.AMOUNT_DATE, false, line, fits);
                 }
             }
@@ -246,27 +250,29 @@ public final class Reconciler {
          * Step 4, GROUP: one bank line paid as several entries (500 + 400 + 600 = 1500). Candidates:
          * same direction, smaller than the line, within the date window, at most
          * maxGroupCandidates of them (the closest in date). Exactly one group that sums to the line:
-         * match. Two or more: do not guess, AMBIGUOUS_GROUP.
+         * match. Two or more, or one while some candidates were left out of the search (another group
+         * may hide there): do not guess, AMBIGUOUS_GROUP.
          */
         private void group() {
             for (BankLine line : List.copyOf(lines.values())) {
                 long target = Math.abs(line.amount());
-                List<BookEntry> pool = entries.values().stream()
+                List<BookEntry> fitting = entries.values().stream()
                         .filter(e -> Long.signum(e.amount()) == Long.signum(line.amount()))
                         .filter(e -> Math.abs(e.amount()) < target)
                         .filter(e -> daysApart(e.date(), line.valueDate()) <= settings.dateWindowDays())
                         .filter(e -> !rejected(line, e))
                         .sorted(Comparator.comparingLong((BookEntry e) -> daysApart(e.date(), line.valueDate()))
                                 .thenComparingLong(BookEntry::id))
-                        .limit(settings.maxGroupCandidates())
                         .toList();
+                List<BookEntry> pool =
+                        fitting.stream().limit(settings.maxGroupCandidates()).toList();
                 if (pool.size() < 2) {
                     continue;
                 }
                 long[] amounts =
                         pool.stream().mapToLong(e -> Math.abs(e.amount())).toArray();
                 List<List<Integer>> groups = SubsetSum.find(amounts, target, 2, settings.maxGroupSize(), 2);
-                if (groups.size() == 1) {
+                if (groups.size() == 1 && pool.size() == fitting.size()) {
                     take(
                             Rule.GROUP,
                             false,
@@ -275,7 +281,7 @@ public final class Reconciler {
                                     .map(pool::get)
                                     .sorted(Comparator.comparingLong(BookEntry::id))
                                     .toList());
-                } else if (groups.size() > 1) {
+                } else if (!groups.isEmpty()) {
                     lines.remove(line.id());
                     breaks.add(new Break(BreakType.AMBIGUOUS_GROUP, line.id(), null));
                 }

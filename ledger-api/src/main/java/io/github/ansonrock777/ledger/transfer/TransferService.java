@@ -30,6 +30,12 @@ public class TransferService {
     record AuditDetail(
             long fromAccountId, long toAccountId, long amountPaise, String bankReference, Long reversesTransferId) {}
 
+    /**
+     * The biggest single movement: 15 digits, like one statement line (StatementCsv). It keeps balances
+     * far from overflowing BIGINT, and every amount exact in JavaScript (below 2^53).
+     */
+    static final long MAX_AMOUNT_PAISE = 999_999_999_999_999L;
+
     static final String ALREADY_REVERSED = "Already reversed";
 
     private final TransferRepository repo;
@@ -58,8 +64,9 @@ public class TransferService {
     @Transactional
     public PostResult post(Posting p) {
         // Step 2: validate the parts that need no database.
-        if (p.amountPaise() <= 0) {
-            throw ApiProblem.badRequest("amountPaise must be a positive whole number of paise.");
+        if (p.amountPaise() <= 0 || p.amountPaise() > MAX_AMOUNT_PAISE) {
+            throw ApiProblem.badRequest(
+                    "amountPaise must be a whole number of paise from 1 to %d.".formatted(MAX_AMOUNT_PAISE));
         }
         if (p.fromAccountId() == p.toAccountId()) {
             throw ApiProblem.badRequest("fromAccountId and toAccountId must be different accounts.");

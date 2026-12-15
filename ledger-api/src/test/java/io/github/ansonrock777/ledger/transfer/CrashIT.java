@@ -122,6 +122,14 @@ class CrashIT {
         assertThat(balance(userAccount)).isEqualTo(before);
         assertThat(balance(otherAccount)).isEqualTo(otherBefore);
         assertBooksBalance();
+
+        // The key was rolled back too, so the caller's retry is a fresh posting: it moves the money once.
+        App healthy = start(null);
+        HttpResponse<String> retry = post(healthy, "/transfers", userName, key, transferBody(5_000));
+        assertThat(retry.statusCode()).as(retry.body()).isEqualTo(201);
+        assertThat(balance(userAccount)).isEqualTo(before - 5_000);
+        assertThat(balance(otherAccount)).isEqualTo(otherBefore + 5_000);
+        assertBooksBalance();
     }
 
     @Test

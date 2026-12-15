@@ -76,7 +76,7 @@ class SecurityConfig {
         cors.setAllowedOrigins(List.of(uiOrigin));
         cors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key"));
-        cors.setExposedHeaders(List.of("Location", "Idempotent-Replayed"));
+        cors.setExposedHeaders(List.of("Location", "Idempotent-Replayed", "X-Request-Id", "Retry-After"));
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", cors);

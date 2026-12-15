@@ -138,6 +138,18 @@ class IntegrityTest {
     }
 
     @Test
+    void theDailyRunIsScheduledAtTwoInTheMorningAndWorks(
+            @Autowired org.springframework.scheduling.config.ScheduledTaskHolder scheduler) {
+        assertThat(scheduler.getScheduledTasks())
+                .extracting(t -> t.getTask())
+                .anySatisfy(t -> assertThat(t)
+                        .isInstanceOfSatisfying(
+                                org.springframework.scheduling.config.CronTask.class,
+                                cron -> assertThat(cron.getExpression()).isEqualTo("0 0 2 * * *")));
+        job.daily(); // must not throw: it needs its own transaction
+    }
+
+    @Test
     void catchesAGapInTheEntryNumbers() {
         long asha = fixtures.newUserAccount();
         fixtures.deposit(asha, 10_000);

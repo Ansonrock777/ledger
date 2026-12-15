@@ -47,6 +47,10 @@ Or run the API in a container next to Postgres (same `.env`):
   trigger checks every transfer sums to zero at commit, customer balances cannot go negative, a
   transfer can be reversed only once, an idempotency key is used only once.
 - Postings lock both account rows in id order (`SELECT ... FOR UPDATE`): no lost updates, no deadlocks.
+- Nothing waits for ever: a statement stops after 5 s behind a lock or 30 s of work; the caller gets
+  a 503, nothing is saved, and the same key can be retried.
+- Logs are JSON, one object per line; every request has an id (`X-Request-Id` reply header,
+  `requestId` in the logs), so one failed transfer can be followed through them.
 - Balances are cached on the account row and proved against the entries by an integrity job.
 - Reconciliation matches the bank statement against the OUTSIDE entries: exact (hash map), amount
   and date (sort + two pointers), likely typos (edit distance, suggestions only), one bank line paid
@@ -81,7 +85,9 @@ All run against real Postgres in Testcontainers (`cd ledger-api; .\mvnw.cmd veri
 Plus security tests (401/403, someone else's account, SQL-looking input stored as text, no internal
 detail in errors, no passwords in logs), as-of balance and paging tests, property tests for edit
 distance, subset sum and the matcher, and a Playwright test with an axe accessibility check
-(`review-ui`, `npx playwright test`). About 190 backend tests in total.
+(`review-ui`, `npx playwright test`). About 210 backend tests in total. Races
+beyond T1-T3 are covered too: one key with ten amounts, a withdrawal against a reversal, the same file
+uploaded eight times, parallel reconciliation runs, confirm against reject.
 
 ## Numbers
 
@@ -116,8 +122,6 @@ microservices, Kafka, Redis, a screen for sending money (Swagger is enough), pen
 
 - **Many bank lines to one entry.** Grouping works one way only (one bank line, several entries).
   Next to add.
-- **End-to-end test in CI.** CI lints, type-checks, builds and unit-tests the UI. The browser
-  end-to-end job is only a proposal (`docs/proposals/ci-frontend.md`), not switched on.
 - **Throughput beyond one laptop.** The numbers above are from one machine running everything;
   no tuning was done to inflate them.
 - **Statement formats.** One CSV format only, no bank-specific parsers.
