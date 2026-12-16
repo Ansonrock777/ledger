@@ -68,6 +68,11 @@ export function toneOfStatus(status: string | undefined): Tone {
   }
 }
 
+/** A key to press, drawn as a key. */
+export function Kbd({ children }: { children: ReactNode }) {
+  return <kbd className="border border-b-2 border-rule bg-surface px-1.5 font-mono text-xs text-ink">{children}</kbd>;
+}
+
 export function Skeleton({ className }: { className?: string }) {
   return <span aria-hidden className={clsx("block bg-rule/60 motion-safe:animate-pulse", className)} />;
 }

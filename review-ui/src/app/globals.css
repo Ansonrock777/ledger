@@ -60,6 +60,16 @@ body {
   font-family: var(--font-plex-sans), system-ui, sans-serif;
 }
 
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+::selection {
+  /* Not --highlight: that is the fill of a "differs" cell, where a selection must still show. */
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
 /* Amounts: tabular figures, right-aligned, monospace (design brief 8.1). */
 .num {
   font-family: var(--font-plex-mono), ui-monospace, monospace;

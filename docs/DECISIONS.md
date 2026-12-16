@@ -282,3 +282,8 @@ Rejected: a database CHECK on the amount limit (BIGINT already refuses overflow)
 Decision: job `e2e` in `ci.yml` builds the jar, starts `scripts/review-stack.sh` (bash twin of `review-stack.ps1`: throwaway Postgres, demo data, fixed test passwords), serves the production UI build and runs the three Playwright tests with axe. It uses the Chrome already on GitHub's runner, so nothing is downloaded.
 Why: BUILD-PROMPT 7.3; Anson said yes on 2026-12-15.
 Rejected: a Postgres service container (it cannot mount `db/init`); downloading Playwright's own browser.  ADR: none.  Decided by: Anson.
+
+## D-057 (2026-12-16) Review UI design pass
+Decision: bank line and ledger entries are rows of one comparison table with shared Date, Reference and Amount columns (replaces the side-by-side cards); the per-type filter is a count tally; narrow screens hide Date and Reference in the breaks list; skip link added. Palette, fonts and the no-animation rule (D-044) stay.
+Why: a reviewer compares amounts and references by reading down one column; with several candidates the old cards pushed them apart.
+Rejected: a new visual identity (the brief asks for a quiet console); any new library.  ADR: none.  Decided by: Claude, on Anson's "improve the frontend".

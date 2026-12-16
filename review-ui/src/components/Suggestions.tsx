@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useDecideMatch, useMatch, useSuggestions } from "@/api/queries";
-import { BankLineCard, EntryCard } from "@/components/Compare";
-import { Badge, Button, ErrorState, Loading, Skeleton, toneOfStatus } from "@/components/ui";
+import { Comparison } from "@/components/Compare";
+import { Badge, Button, ErrorState, Kbd, Loading, Skeleton, toneOfStatus } from "@/components/ui";
 import { useShortcuts } from "@/lib/shortcuts";
 import { formatDate, humanize, ruleLabel } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
@@ -36,10 +36,10 @@ export function SuggestionsList() {
 
   return (
     <section aria-labelledby="suggestions-heading">
-      <h1 id="suggestions-heading" className="text-xl font-semibold">
+      <h1 id="suggestions-heading" className="text-2xl font-semibold tracking-tight">
         Suggestions
       </h1>
-      <p className="mt-1 text-sm text-ink-muted">
+      <p className="mt-1 max-w-prose text-sm text-pretty text-ink-muted">
         Bank lines and ledger entries with the same amount and a reference that looks like a typo. Nothing moves until
         you confirm.
       </p>
@@ -66,14 +66,14 @@ export function SuggestionsList() {
             {data.map((m, i) => (
               <li
                 key={m.id}
-                className="grid grid-cols-1 gap-y-1 border-b border-rule px-4 py-3 last:border-0 md:grid-cols-[9rem_minmax(0,1fr)_7rem_11rem] md:items-center md:gap-x-4 md:py-0"
+                className="relative grid grid-cols-1 gap-y-1 border-b border-rule px-4 py-3 last:border-0 focus-within:bg-paper [@media(hover:hover)]:hover:bg-paper md:grid-cols-[9rem_minmax(0,1fr)_7rem_11rem] md:items-center md:gap-x-4 md:py-0"
               >
                 <Link
                   ref={(el) => {
                     links.current[i] = el;
                   }}
                   href={`/matches/${m.id}`}
-                  className="font-medium"
+                  className="font-medium after:absolute after:inset-0"
                 >
                   Suggestion #{m.id}
                 </Link>
@@ -120,10 +120,7 @@ export function MatchDetailView({ id }: { id: number }) {
   if (isPending) {
     return (
       <Loading label="Loading suggestion">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Skeleton className="h-56" />
-          <Skeleton className="h-56" />
-        </div>
+        <Skeleton className="h-48" />
       </Loading>
     );
   }
@@ -131,19 +128,19 @@ export function MatchDetailView({ id }: { id: number }) {
   return (
     <article aria-labelledby="match-heading">
       <Link href="/suggestions" className="text-sm text-ink-muted [@media(hover:hover)]:hover:text-ink">
-        Back to suggestions <kbd className="font-mono">Esc</kbd>
+        Back to suggestions <Kbd>Esc</Kbd>
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 id="match-heading" className="text-xl font-semibold">
+        <h1 id="match-heading" className="text-2xl font-semibold tracking-tight">
           {ruleLabel(data.rule ?? "")} match <span className="font-mono text-base text-ink-muted">#{data.id}</span>
         </h1>
         <Badge tone={toneOfStatus(data.status)}>{humanize(data.status ?? "")}</Badge>
       </div>
-      <div className="mt-6 grid items-start gap-4 md:grid-cols-2">
-        {data.line && <BankLineCard line={data.line} />}
-        <div className="grid gap-4">
-          {data.entries?.map((e) => <EntryCard key={e.id} entry={e} line={data.line} />)}
-        </div>
+      <div className="mt-6">
+        <Comparison
+          line={data.line}
+          entries={(data.entries ?? []).map((entry) => ({ entry, title: "Ledger entry" }))}
+        />
       </div>
       {data.status === "SUGGESTED" && (
         <div className="mt-8 flex flex-wrap gap-3">

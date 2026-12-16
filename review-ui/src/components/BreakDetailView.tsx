@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { useBreak, useExplainBreak } from "@/api/queries";
-import { BankLineCard, EntryCard } from "@/components/Compare";
-import { Badge, Button, ErrorState, Loading, Skeleton, toneOfStatus } from "@/components/ui";
+import { Comparison } from "@/components/Compare";
+import { Badge, Button, ErrorState, Kbd, Loading, Skeleton, toneOfStatus } from "@/components/ui";
 import { useShortcuts } from "@/lib/shortcuts";
 import { formatMoment, humanize } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
@@ -84,10 +84,7 @@ export function BreakDetailView({ id }: { id: number }) {
     return (
       <Loading label="Loading break">
         <Skeleton className="h-7 w-64" />
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          <Skeleton className="h-56" />
-          <Skeleton className="h-56" />
-        </div>
+        <Skeleton className="mt-6 h-48" />
       </Loading>
     );
   }
@@ -97,37 +94,30 @@ export function BreakDetailView({ id }: { id: number }) {
   return (
     <article aria-labelledby="break-heading">
       <Link href="/" className="text-sm text-ink-muted [@media(hover:hover)]:hover:text-ink">
-        Back to breaks <kbd className="font-mono">Esc</kbd>
+        Back to breaks <Kbd>Esc</Kbd>
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 id="break-heading" className="text-xl font-semibold">
+        <h1 id="break-heading" className="text-2xl font-semibold tracking-tight">
           {humanize(b.type ?? "")} <span className="font-mono text-base text-ink-muted">#{b.id}</span>
         </h1>
         <Badge tone={toneOfStatus(b.status)}>{humanize(b.status ?? "")}</Badge>
       </div>
       <p className="mt-1 max-w-prose text-ink-muted">{MEANING[b.type ?? ""]}</p>
 
-      <div className="mt-6 grid items-start gap-4 md:grid-cols-2">
-        {b.line ? (
-          <BankLineCard line={b.line} />
-        ) : (
-          <section aria-label="Bank statement line" className="border border-dashed border-rule p-4 text-ink-muted">
-            No bank line: the bank has nothing for this ledger entry.
-          </section>
+      <div className="mt-6">
+        <Comparison
+          line={b.line}
+          entries={
+            b.entry
+              ? [{ entry: b.entry, title: "Ledger entry" }]
+              : candidates.map((c) => ({ entry: c, title: "Possible ledger entry" }))
+          }
+          noLine="No bank line: the bank has nothing for this ledger entry."
+          noEntry="Nothing unmatched in the ledger looks like this line."
+        />
+        {!b.entry && candidates.length === 20 && (
+          <p className="mt-2 text-sm text-ink-muted">Showing the first 20 possible entries only.</p>
         )}
-        <div className="grid gap-4">
-          {b.entry && <EntryCard entry={b.entry} line={b.line} />}
-          {!b.entry && candidates.length === 0 && (
-            <section className="border border-dashed border-rule p-4 text-ink-muted">
-              Nothing unmatched in the ledger looks like this line.
-            </section>
-          )}
-          {!b.entry && candidates.length === 20 && (
-            <p className="text-sm text-ink-muted">Showing the first 20 possible entries only.</p>
-          )}
-          {!b.entry &&
-            candidates.map((c) => <EntryCard key={c.id} entry={c} line={b.line} title="Possible ledger entry" />)}
-        </div>
       </div>
 
       <section aria-labelledby="explain-heading" className="mt-8 max-w-2xl">
@@ -146,7 +136,7 @@ export function BreakDetailView({ id }: { id: number }) {
         ) : (
           <form onSubmit={submit} className="mt-2" noValidate>
             <label htmlFor="note" className="text-sm text-ink-muted">
-              What happened, and what was done about it (required). Press <kbd className="font-mono">e</kbd> to jump
+              What happened, and what was done about it (required). Press <Kbd>e</Kbd> to jump
               here.
             </label>
             <textarea
@@ -158,7 +148,7 @@ export function BreakDetailView({ id }: { id: number }) {
               required
               aria-invalid={noteError ? true : undefined}
               aria-describedby={noteError ? "note-error" : undefined}
-              className="mt-1 w-full border border-field bg-surface p-3"
+              className="mt-1 block w-full border border-field bg-surface p-3"
             />
             {noteError && (
               <p id="note-error" role="alert" className="text-sm text-danger">
