@@ -47,7 +47,7 @@ export function Comparison({
           bank
         />
       ) : (
-        <p className="border-b border-dashed border-rule px-4 py-4 text-sm text-ink-muted last:border-0">{noLine}</p>
+        noLine && <p className="border-b border-dashed border-rule px-4 py-4 text-sm text-ink-muted last:border-0">{noLine}</p>
       )}
 
       {entries.map(({ entry, title }) => {

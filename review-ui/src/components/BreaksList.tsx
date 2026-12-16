@@ -180,6 +180,10 @@ export function BreaksList() {
                         {humanize(b.type ?? "")}
                         <span className="ml-2 font-mono text-xs font-normal text-ink-muted">#{b.id}</span>
                       </Link>
+                      {/* Narrow screens have no Date and Reference columns. */}
+                      <p className="mt-0.5 font-mono text-xs break-all text-ink-muted sm:hidden">
+                        {dayOf(b) && formatDate(dayOf(b))} {referenceOf(b)}
+                      </p>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap max-sm:hidden">{dayOf(b) ? formatDate(dayOf(b)) : <span className="text-ink-muted">none</span>}</td>
                     <td className="max-w-56 truncate px-4 py-3 font-mono max-sm:hidden" title={referenceOf(b)}>
