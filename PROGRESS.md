@@ -2,6 +2,14 @@
 
 Newest entry at the top. One entry per session (template: docs/BUILD-PROMPT.md Appendix C).
 
+## 2026-12-16 · Review UI design pass
+Done: branch feat/review-ui-design. One comparison table on break and suggestion detail, count tally filter, tighter header, mobile layout, skip link (D-057).
+Checks: lint, typecheck, build ok; Playwright 9 passed (6 unit + 3 e2e with axe) against a fresh review stack.
+Decisions: D-057.
+Half-done: none.
+Next: Anson's open items.
+Open questions for Anson: none new.
+
 ## 2026-12-15 · Audit against BUILD-PROMPT and the guide · PR #28
 Done: every item checked against the code. Missing and now added: JSON logs + request id, lock and statement timeouts (503), amount limit, JSON body limit, NUL/control-character checks, CSV year check, typo inside the date window is only a suggestion, group match not confirmed when more than 20 candidates. New tests: races (one key with ten amounts, withdrawal/transfer/reversal, uploads, runs, decisions), retry after a crash before commit, hostile input, lock timeout, the guide's worked example, daily job, confirm/reject in the browser.
 Red first: NUL in memo -> 500; upload race -> 500; CSV year -5000 -> 201; 200 KB JSON -> 201; typo on the same day -> confirmed; transfer behind a held lock -> waited for ever.

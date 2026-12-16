@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type BreakView, useBreaks } from "@/api/queries";
-import { Badge, Button, ErrorState, Skeleton, toneOfStatus } from "@/components/ui";
+import { Badge, ErrorState, Kbd, Skeleton, toneOfStatus } from "@/components/ui";
 import { useShortcuts } from "@/lib/shortcuts";
 import { formatDate, humanize, kolkataDay } from "@/lib/format";
 import { isTyping } from "@/lib/keys";
@@ -69,12 +69,11 @@ export function BreaksList() {
     <section aria-labelledby="breaks-heading">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 id="breaks-heading" className="text-xl font-semibold">
+          <h1 id="breaks-heading" className="text-2xl font-semibold tracking-tight">
             Breaks
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            What the bank and the ledger disagree on. <kbd className="font-mono">j</kbd>/<kbd className="font-mono">k</kbd> to
-            move, <kbd className="font-mono">Enter</kbd> to open.
+            What the bank and the ledger disagree on. <Kbd>j</Kbd> <Kbd>k</Kbd> to move, <Kbd>Enter</Kbd> to open.
           </p>
         </div>
         <div role="group" aria-label="Status" className="flex border border-rule bg-surface">
@@ -101,8 +100,13 @@ export function BreaksList() {
         </div>
       </div>
 
-      <div role="group" aria-label="Open breaks by type" className="mt-6 flex flex-wrap gap-2">
-        <TypeFilter label="All types" active={type === undefined} onClick={() => setType(undefined)} />
+      {/* The tally: open breaks per type, and the filter for them. 1px gaps over the rule colour draw the lines. */}
+      <div
+        role="group"
+        aria-label="Open breaks by type"
+        className="mt-6 grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-3 lg:grid-cols-6"
+      >
+        <TypeFilter label="All types" count={counts.OPEN ?? 0} active={type === undefined} onClick={() => setType(undefined)} />
         {TYPES.map((t) => (
           <TypeFilter
             key={t}
@@ -130,8 +134,8 @@ export function BreaksList() {
             <thead>
               <tr className="border-b border-rule text-left text-ink-muted">
                 <th scope="col" className="px-4 py-2 font-medium">Break</th>
-                <th scope="col" className="px-4 py-2 font-medium">Date</th>
-                <th scope="col" className="px-4 py-2 font-medium">Reference</th>
+                <th scope="col" className="px-4 py-2 font-medium max-sm:hidden">Date</th>
+                <th scope="col" className="px-4 py-2 font-medium max-sm:hidden">Reference</th>
                 <th scope="col" className="money-col px-4 py-2 text-right font-medium">Amount</th>
                 <th scope="col" className="px-4 py-2 font-medium">Status</th>
               </tr>
@@ -141,7 +145,7 @@ export function BreaksList() {
                 Array.from({ length: 6 }, (_, i) => (
                   <tr key={i} aria-hidden className="border-b border-rule last:border-0">
                     {Array.from({ length: 5 }, (_, j) => (
-                      <td key={j} className={clsx("px-4 py-3", j === 3 && "money-col")}>
+                      <td key={j} className={clsx("px-4 py-3", j === 3 && "money-col", (j === 1 || j === 2) && "max-sm:hidden")}>
                         <Skeleton className="h-4 w-24" />
                       </td>
                     ))}
@@ -162,7 +166,7 @@ export function BreaksList() {
                   <tr
                     key={b.id}
                     onClick={() => router.push(`/breaks/${b.id}`)}
-                    className="cursor-pointer border-b border-rule last:border-0 [@media(hover:hover)]:hover:bg-paper"
+                    className="cursor-pointer border-b border-rule last:border-0 focus-within:bg-paper focus-within:shadow-[inset_3px_0_0_var(--accent)] [@media(hover:hover)]:hover:bg-paper"
                   >
                     <td className="px-4 py-3">
                       <Link
@@ -177,11 +181,11 @@ export function BreaksList() {
                         <span className="ml-2 font-mono text-xs font-normal text-ink-muted">#{b.id}</span>
                       </Link>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">{dayOf(b) ? formatDate(dayOf(b)) : <span className="text-ink-muted">none</span>}</td>
-                    <td className="max-w-56 truncate px-4 py-3 font-mono" title={referenceOf(b)}>
+                    <td className="px-4 py-3 whitespace-nowrap max-sm:hidden">{dayOf(b) ? formatDate(dayOf(b)) : <span className="text-ink-muted">none</span>}</td>
+                    <td className="max-w-56 truncate px-4 py-3 font-mono max-sm:hidden" title={referenceOf(b)}>
                       {referenceOf(b) || <span className="text-ink-muted">none</span>}
                     </td>
-                    <td className="money-col num px-4 py-3">{amount === undefined ? <span className="text-ink-muted">none</span> : formatPaise(amount)}</td>
+                    <td className="money-col num px-4 py-3 whitespace-nowrap">{amount === undefined ? <span className="text-ink-muted">none</span> : formatPaise(amount)}</td>
                     <td className="px-4 py-3">
                       <Badge tone={toneOfStatus(b.status)}>{humanize(b.status ?? "")}</Badge>
                     </td>
@@ -203,14 +207,22 @@ function TypeFilter({
   onClick,
 }: {
   label: string;
-  count?: number;
+  count: number;
   active: boolean;
   onClick: () => void;
 }) {
   return (
-    <Button size="sm" aria-pressed={active} onClick={onClick} className={clsx(active && "selected")}>
-      {label}
-      {count !== undefined && <span className="num text-ink-muted">{count}</span>}
-    </Button>
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={clsx(
+        "flex flex-col items-start justify-between gap-1 px-4 py-3 text-left text-sm focus-visible:-outline-offset-2",
+        active ? "selected" : "bg-surface text-ink-muted [@media(hover:hover)]:hover:bg-paper",
+      )}
+    >
+      {label}{" "}
+      <span className={clsx("font-mono text-2xl tabular-nums", count > 0 ? "text-ink" : "text-ink-muted")}>{count}</span>
+    </button>
   );
 }

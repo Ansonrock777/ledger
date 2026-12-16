@@ -24,9 +24,9 @@ export function SignIn() {
     <main className="grid min-h-screen place-items-center px-4">
       <form
         onSubmit={submit}
-        className="w-full max-w-sm border border-rule bg-surface p-8"
+        className="w-full max-w-sm border border-t-4 border-rule border-t-accent bg-surface p-8"
       >
-        <h1 className="text-xl font-semibold">Ledger reconciliation</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Ledger reconciliation</h1>
         <p className="mt-1 text-sm text-ink-muted">Sign in with your staff account.</p>
 
         <label htmlFor="username" className="mt-6 block text-sm font-medium">
