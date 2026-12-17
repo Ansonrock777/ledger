@@ -22,7 +22,8 @@ This lists 223 tests written in the code (some run many random cases). It says w
 ## How to run them
 
 - Backend (from `ledger-api/`, Docker Desktop on): `.\mvnw.cmd verify`
-- Screen (from `review-ui/`): `npx playwright test`
+- Screen unit tests (from `review-ui/`): `npm run test:unit`
+- Browser tests: run `scripts/review-stack.ps1` from the repo root, then `npm run dev` in `review-ui/`, then `npm run test:e2e` in a second terminal
 
 ## Every test, by file
 
@@ -60,9 +61,9 @@ This lists 223 tests written in the code (some run many random cases). It says w
 ### [HistoryApiTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/account/HistoryApiTest.java)
 
 - Pages walk the whole history with no gaps or repeats
-- Page size is capped at100
-- Bad parameters are400
-- Other peoples history and balance are403
+- Page size is capped at 100
+- Bad parameters are 400
+- Other peoples history and balance are 403
 - As of balance including entries at the same instant
 - A date means the end of that day in kolkata
 - Sql as of equals binary search over the same entries
@@ -92,16 +93,16 @@ This lists 223 tests written in the code (some run many random cases). It says w
 
 ### [HostileInputTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/common/HostileInputTest.java)
 
-- Control characters in text are400
-- An explanation of only exotic spaces or with nul is400
-- Amounts above the limit are400 so balances cannot overflow
+- Control characters in text are 400
+- An explanation of only exotic spaces or with nul is 400
+- Amounts above the limit are 400 so balances cannot overflow
 - Huge json bodies are refused
-- Impossible dates in a statement are400 with the line number
-- Odd paths queries and logins are never500
+- Impossible dates in a statement are 400 with the line number
+- Odd paths queries and logins are never 500
 
 ### [RequestIdFilterTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/common/RequestIdFilterTest.java)
 
-- A request that blows up is not logged as a200
+- A request that blows up is not logged as a 200
 
 ### [RequestIdTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/common/RequestIdTest.java)
 
@@ -127,12 +128,12 @@ This lists 223 tests written in the code (some run many random cases). It says w
 ### [ReconciliationApiTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/reconciliation/ReconciliationApiTest.java)
 
 - Exact matches are saved and a rerun adds nothing
-- Unknown statement is404 and users cannot reconcile
+- Unknown statement is 404 and users cannot reconcile
 
 ### [ReconciliationRaceTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/reconciliation/ReconciliationRaceTest.java)
 
 - The same file uploaded eight times at once is stored once
-- Files sharing lines in opposite order never give500 or duplicates
+- Files sharing lines in opposite order never give 500 or duplicates
 - Six runs of one statement at once match and raise breaks once
 - Confirm and reject at once decide once and one break is explained once
 
@@ -212,16 +213,16 @@ This lists 223 tests written in the code (some run many random cases). It says w
 
 ### [SecurityTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/security/SecurityTest.java)
 
-- No credentials is401
+- No credentials is 401
 - Security errors are problem details without a browser login prompt
-- Wrong password or unknown user is401
+- Wrong password or unknown user is 401
 - Basic login checks the bcrypt hash and me shows who you are
 - No session is created
 - Logs never print passwords or the authorization header
-- User on a staff endpoint is403
-- User reading someone elses account is403
+- User on a staff endpoint is 403
+- User reading someone elses account is 403
 - Ownership holds through a real basic login
-- User moving someone elses money is403 and nothing moves
+- User moving someone elses money is 403 and nothing moves
 - Transfer is recorded as initiated by the logged in user
 - User opens accounts only for themself
 
@@ -238,7 +239,7 @@ This lists 223 tests written in the code (some run many random cases). It says w
 - Good file is stored and can be read back
 - Same file twice is refused
 - A bank line id from an earlier statement is refused and nothing is saved
-- Malformed rows are400 with line numbers and nothing is saved
+- Malformed rows are 400 with line numbers and nothing is saved
 - Oversized file is refused
 - Users cannot upload or read statements
 
@@ -337,28 +338,28 @@ This lists 223 tests written in the code (some run many random cases). It says w
 ### [ReversalTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/transfer/ReversalTest.java)
 
 - Staff reversal sends the money back and writes an audit row
-- Second reversal is409 and same key retry is a replay
+- Second reversal is 409 and same key retry is a replay
 - Ten reversals at once reverse once
 - Ten same key reversals at once are one reversal and nine replays
-- Receiver who spent the money blocks the reversal with422
+- Receiver who spent the money blocks the reversal with 422
 - Only transfers can be reversed
 - Users cannot reverse even their own transfers
-- Same key for a different reversal is409 not a wrong replay
+- Same key for a different reversal is 409 not a wrong replay
 
 ### [TransferApiTest.java](../ledger-api/src/test/java/io/github/ansonrock777/ledger/transfer/TransferApiTest.java)
 
 - Create and read an account
 - Account errors
 - Asha sends ravi five hundred rupees
-- Insufficient funds is422 and saves nothing not even the key
-- Validation errors are400
+- Insufficient funds is 422 and saves nothing not even the key
+- Validation errors are 400
 - Decimal or text amounts are rejected not rounded
 - Unknown fields are rejected never applied
-- Unknown accounts are404 and wrong account types are422
+- Unknown accounts are 404 and wrong account types are 422
 - Error replies contain no internal detail
 - Sql looking memo is stored as plain text
 - T1: same request ten times moves money once
-- Same key with a different request is409
+- Same key with a different request is 409
 - Same key is scoped per user
 - Json whitespace and field order do not change the request hash
 

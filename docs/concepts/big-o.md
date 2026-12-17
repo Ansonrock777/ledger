@@ -33,7 +33,7 @@ All of it is in `reconciliation/engine/Reconciler.java`. `n` = bank lines, `m` =
 | 4. GROUP | `group()` + `SubsetSum` | backtracking | exponential, so capped |
 | 5. leftovers | `leftovers()` | hash map by reference | about O(n + m) |
 
-GROUP also filters and sorts all remaining entries once for every remaining line, so that part is about O(n × m log m).
+GROUP also filters all remaining entries (and sorts the ones that qualify) once for every remaining line, so that part is at most about O(n × m log m).
 
 ## The caps
 
