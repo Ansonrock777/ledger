@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Authentication answers who you are (401 if unknown); authorisation answers what you may do (403 if not allowed). BOLA/IDOR is reading someone else's object by changing an id in the URL; every account endpoint compares the owner with the logged-in user.
+First "who are you?", then "are you allowed?".
+
+**Example:** User 2 logs in as user 2. If they change the number in the address to see user 1's account, the app says no.
 
 - Where in this repo: `SecurityConfig`, `AccountController.requireReadable`
 - Proved by: SecurityTest

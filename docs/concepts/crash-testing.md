@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Killing the real process in the middle of a transfer proves the database leaves no half-written transfer, and that a retry after a crash returns the original answer.
+Switch the app off in the middle of a payment on purpose, then check nothing broke.
+
+**Example:** We stop the app while user 1 pays user 2. Afterwards the money has moved fully or not at all.
 
 - Where in this repo: `CrashPoints`, failsafe `CrashIT`
 - Proved by: T4

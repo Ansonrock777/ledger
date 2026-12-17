@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-The Boot parent pins compatible versions of hundreds of libraries; starters pull in a feature's set of dependencies, so versions are chosen once and work together.
+A ready-made kit where all the pieces already fit together.
+
+**Example:** To add a web page to the app, you ask for the "web kit" and don't pick each piece.
 
 - Where in this repo: `ledger-api/pom.xml`
 - Proved by: D-012 (version pins)

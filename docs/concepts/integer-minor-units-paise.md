@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Money is a whole number of paise in a 64-bit integer. Floating point cannot hold 0.1 exactly, so sums drift; integers add exactly. Rupees appear only when the UI formats a number for people.
+We count money in whole paise, like counting whole coins, so nothing gets lost in tiny decimals.
+
+**Example:** User 1's ₹10.50 is stored as 1050 paise.
 
 - Where in this repo: BIGINT columns, `long` in Java, `amountPaise` in JSON, `formatPaise`
 - Proved by: PaiseNotDoubleTest, money.spec.ts, ADR-0002

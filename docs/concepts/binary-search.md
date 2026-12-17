@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-On a sorted list, halve the search range each step: O(log n). Searching for the first entry after t (the upper bound) and taking the one before it gives the as-of balance, the last one winning on ties.
+Open the sorted book in the middle, keep the right half, and do it again.
+
+**Example:** To find user 1's last line before Tuesday, check the middle line, throw away half, and repeat.
 
 - Where in this repo: `AsOfBalance.binarySearch`
 - Proved by: AsOfBalanceTest, HistoryApiTest property

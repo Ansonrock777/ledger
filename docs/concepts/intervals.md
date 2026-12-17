@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-A date window of plus or minus N days is an interval check: a bank date matches an entry booked between date-N and date+N.
+"Close enough in time" means within a few days before or after.
+
+**Example:** User 2 pays on the 5th. The bank may write it any day from the 2nd to the 8th.
 
 - Where in this repo: `Settings.dateWindowDays`, AMOUNT_DATE, GROUP
 - Proved by: amountDateRespectsTheWindow

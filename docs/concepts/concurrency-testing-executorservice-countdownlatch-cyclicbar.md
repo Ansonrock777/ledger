@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-To provoke races, many threads must hit the code at the same moment. Each thread waits at a latch; releasing it starts them together, so they really overlap.
+To test crowding, make many people rush in at exactly the same moment.
+
+**Example:** Pretend 50 payments to user 2 wait behind a gate. Open the gate, then check user 2's total is right.
 
 - Where in this repo: `support/Race`
 - Proved by: ConcurrencyTest, ReversalTest races, T7 concurrent

@@ -27,6 +27,11 @@ explain and change every part with AI off. Coach first, coder second.
 - Keep going task after task until the project is complete. Stop only for something only
   Anson can do (e.g. a secret, a manual GUI step) or a safety rule below.
 
+## Explaining concepts (Anson, 2026-12-16)
+- Use examples with "user 1", "user 2" (not personal names), never bare lists of amounts.
+- Keep it to 1-2 sentences unless Anson asks to elaborate.
+- Explain as if to a five-year-old, with an example. This applies to docs/concepts notes too.
+
 ## Git and GitHub workflow (PRs only)
 - Repo: github.com/Ansonrock777/ledger (public).
 - Never commit to or push `main` directly. Every change reaches `main` through a pull request.

@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Try each candidate in or out, and abandon a branch as soon as it cannot reach the target. Exponential in the worst case, fine with hard caps (20 candidates, groups of 5), and stopping at 2 solutions tells 'one' from 'ambiguous'.
+Try different handfuls until one adds up exactly. Put back what doesn't fit.
+
+**Example:** The bank shows ₹1,500. User 1's ₹500, user 2's ₹400 and user 3's ₹600 make exactly that.
 
 - Where in this repo: `SubsetSum.find`
 - Proved by: SubsetSumTest (vs brute force)

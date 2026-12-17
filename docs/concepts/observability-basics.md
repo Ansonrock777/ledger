@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Health tells you the app is up; metrics count what happens (transfers posted, replays, open breaks); logs say what went wrong. Counters only count committed work. Logs are JSON, one object per line, and every request carries an id, so all lines of one request can be found with one search.
+The app tells us how it is feeling: is it awake, how much did it do, and what happened. Every request gets a name tag.
+
+**Example:** User 1 says their payment failed. We search for its tag and see every line about it.
 
 - Where in this repo: `common/RequestIdFilter`, `/actuator/health`, `/actuator/metrics`, `transfers_posted`
 - Proved by: MetricsTest, RequestIdTest
