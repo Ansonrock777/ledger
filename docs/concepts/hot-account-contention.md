@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-When every request must lock the same row, they queue behind each other. Every deposit and withdrawal locks the OUTSIDE row, which shows as worse tail latency, not lower throughput, in the benchmark.
+One line at one counter is slow when everyone needs that counter.
+
+**Example:** User 1, user 2 and user 3 all deposit cash. All three need the OUTSIDE account, so they wait one by one.
 
 - Where in this repo: OUTSIDE account; bench/
 - Proved by: bench/README.md (hot vs spread)

@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Containers in one Compose project share a network where each service is reachable by its name; inside it the database is `postgres:5432`, not localhost.
+The boxes share a private room and call each other by name.
+
+**Example:** The app finds the database by the name `postgres`, not by a number.
 
 - Where in this repo: api service in docker-compose.yml
 - Proved by: M9.2

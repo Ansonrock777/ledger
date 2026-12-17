@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-A transaction groups statements so that either all of them take effect at COMMIT or none do. A posting's transfer row, two entries and two balance updates are one transaction, so a crash or an error in the middle leaves nothing behind.
+Do all the steps, or do none of them.
+
+**Example:** User 1 pays user 2. If the computer dies halfway, user 1 still has their money and user 2 got nothing.
 
 - Where in this repo: `TransferService.post` (@Transactional)
 - Proved by: CrashIT (T4), insufficient-funds tests

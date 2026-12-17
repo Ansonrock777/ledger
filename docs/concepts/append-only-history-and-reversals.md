@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Ledger rows are never edited or deleted. A mistake is fixed by a new, opposite movement (a reversal), so the books show what happened and when, and old balances stay true. Triggers refuse UPDATE, DELETE and TRUNCATE for every role, and the app's role has no such rights.
+We never rub anything out. If we made a mistake, we write a new line that undoes it.
+
+**Example:** User 1 paid user 2 ₹100 by mistake. We keep that line and add "User 2 gives ₹100 back".
 
 - Where in this repo: V3 triggers, `POST /transfers/{id}/reverse`
 - Proved by: ImmutabilityTest (T5), ReversalTest

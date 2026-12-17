@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-`mvnw` downloads the exact Maven version the project expects and checks its SHA-256, so every machine builds with the same tool.
+Everyone uses exactly the same tool to build the app, and checks it is the real one.
+
+**Example:** User 1 and user 2 both build the app and get the same builder, version and all.
 
 - Where in this repo: `mvnw`, `.mvn/wrapper`
 - Proved by: CI uses the wrapper

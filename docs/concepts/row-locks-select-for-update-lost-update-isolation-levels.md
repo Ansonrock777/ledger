@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Two transfers that read the same balance and both write a new one lose one update. `SELECT ... FOR UPDATE` locks the rows so the second waits and then reads the new balance. Under READ COMMITTED plus these locks, the money path is safe without SERIALIZABLE.
+Only one person can change an account at a time. The others wait their turn.
+
+**Example:** User 1 and user 3 both pay user 2 at once. User 3's payment waits, then adds to user 2's new balance.
 
 - Where in this repo: `TransferRepository.readAccounts`
 - Proved by: T2, ADR-0001

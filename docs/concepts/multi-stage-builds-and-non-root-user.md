@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-The build stage has Maven and the JDK; the final image keeps only a JRE and the jar, running as an unprivileged user, so it is smaller and a compromised app can do less.
+Build in a messy workshop, ship only the finished toy, and don't give it the master key.
+
+**Example:** The final box holds the app without the build tools, and runs as a user with few powers.
 
 - Where in this repo: ledger-api/Dockerfile
 - Proved by: M9.2

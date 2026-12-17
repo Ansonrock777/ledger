@@ -2,7 +2,9 @@
 
 _Draft by Claude, to be rewritten by Anson._
 
-Reconciliation compares the bank's statement with the ledger's OUTSIDE entries. What cannot be matched becomes a break: missing in ledger, missing at bank, amount mismatch, duplicate bank line, or ambiguous group. A person explains each one.
+We compare our notebook with the bank's notebook and point at anything different.
+
+**Example:** User 1's ₹500 deposit is in our book but not in the bank's. A person has to find out why. The five differences: we lack it, the bank lacks it, the amount differs, the bank wrote it twice, or we can't tell which is which.
 
 - Where in this repo: `reconciliation/engine`, review UI
 - Proved by: MatchingStepsTest, T8
